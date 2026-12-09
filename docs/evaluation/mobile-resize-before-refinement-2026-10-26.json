@@ -1,0 +1,10 @@
+{
+  "elements": 100,
+  "parts": 600,
+  "frames": 31,
+  "samples": 31,
+  "medianMs": 4.5,
+  "p95Ms": 17,
+  "maxMs": 19.600000023841858,
+  "scope": "Warm CPU GPU upload/draw submission during native 100-member resizing in Chromium phone emulation. Excludes full frame, React, layout, paint, input latency and physical device measurements."
+}

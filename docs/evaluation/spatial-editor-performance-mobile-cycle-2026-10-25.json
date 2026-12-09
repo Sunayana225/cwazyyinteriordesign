@@ -1,0 +1,10 @@
+{
+  "parts": 600,
+  "elements": 100,
+  "frames": 94,
+  "samples": 94,
+  "medianMs": 7.799999952316284,
+  "p95Ms": 12.199999928474426,
+  "maxMs": 15.899999976158142,
+  "scope": "Main-thread GPU mesh upload and draw submission, not GPU execution or display frame rate."
+}

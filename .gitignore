@@ -20,6 +20,21 @@ next-env.d.ts
 docs/github-publication-comparison.json
 docs/evaluation/*.png
 docs/evaluation/*.json
+!docs/evaluation/group-resize-performance-2026-10-26.json
+!docs/evaluation/mobile-group-resize-2026-10-26.png
+!docs/evaluation/mobile-group-selection-refined-2026-10-26.png
+!docs/evaluation/mobile-resize-before-refinement-2026-10-26.json
+!docs/evaluation/mobile-resize-refined-2026-10-26.json
+!docs/evaluation/mobile-live-marquee-2026-10-26.png
+!docs/evaluation/instanced-resize-repeats-2026-10-26.json
+!docs/evaluation/instanced-resize-final-2026-10-26.json
+!docs/evaluation/mixed-hardware-resize-repeats-2026-10-26.json
+!docs/evaluation/spatial-svg-performance-2026-10-25.json
+!docs/evaluation/spatial-editor-performance-2026-10-25.json
+!docs/evaluation/mobile-spatial-performance-2026-10-25.json
+!docs/evaluation/spatial-editor-performance-mobile-cycle-2026-10-25.json
+!docs/evaluation/glass-positions-portrait-2026-11-03.json
+!docs/evaluation/glass-positions-landscape-2026-11-03.json
 !docs/evaluation/baseline-v1.json
 
 .next-spatial-validation/

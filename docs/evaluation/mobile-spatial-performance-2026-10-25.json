@@ -1,0 +1,14 @@
+{
+  "elements": 100,
+  "parts": 600,
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "frames": 42,
+  "samples": 42,
+  "medianMs": 8,
+  "p95Ms": 10.200000047683716,
+  "maxMs": 11.399999976158142,
+  "scope": "Warm-gesture CPU GPU upload/draw submission in Chromium phone emulation; excludes GPU execution, React commit, browser paint, input latency and physical-device performance."
+}

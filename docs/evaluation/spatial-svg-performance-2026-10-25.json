@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-10-25T01:38:24.582Z",
+  "scope": "CPU SVG generation only; excludes React commit, browser paint, GPU and device input latency. Synthetic large room fixtures, not a measured display frame rate.",
+  "budgetMs": 16,
+  "rows": [
+    {
+      "type": "reach-in",
+      "parts": 474,
+      "prepareMs": 62.69,
+      "medianMs": 0.56,
+      "p95Ms": 1.35,
+      "standaloneMedianMs": 37.62,
+      "svgBytes": 464478
+    },
+    {
+      "type": "wardrobe-wall",
+      "parts": 474,
+      "prepareMs": 17.64,
+      "medianMs": 0.54,
+      "p95Ms": 1.27,
+      "standaloneMedianMs": 29.88,
+      "svgBytes": 464478
+    },
+    {
+      "type": "walkin-single",
+      "parts": 474,
+      "prepareMs": 17.82,
+      "medianMs": 0.58,
+      "p95Ms": 1.4,
+      "standaloneMedianMs": 32.51,
+      "svgBytes": 464816
+    },
+    {
+      "type": "walkin-l",
+      "parts": 495,
+      "prepareMs": 18.27,
+      "medianMs": 0.6,
+      "p95Ms": 1.41,
+      "standaloneMedianMs": 30.88,
+      "svgBytes": 421369
+    },
+    {
+      "type": "walkin-u",
+      "parts": 515,
+      "prepareMs": 24.41,
+      "medianMs": 0.71,
+      "p95Ms": 1.54,
+      "standaloneMedianMs": 41.08,
+      "svgBytes": 593749
+    },
+    {
+      "type": "island",
+      "parts": 687,
+      "prepareMs": 28.04,
+      "medianMs": 0.96,
+      "p95Ms": 2.43,
+      "standaloneMedianMs": 46.48,
+      "svgBytes": 687717
+    },
+    {
+      "type": "corridor",
+      "parts": 494,
+      "prepareMs": 16.88,
+      "medianMs": 0.59,
+      "p95Ms": 1.44,
+      "standaloneMedianMs": 35.39,
+      "svgBytes": 520148
+    }
+  ],
+  "passed": true
+}

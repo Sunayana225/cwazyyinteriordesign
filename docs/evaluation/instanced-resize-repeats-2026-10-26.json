@@ -1,0 +1,32 @@
+{
+  "scope": "Three independent Chromium phone-emulation runs. CPU upload/draw submission only, not GPU execution or end-to-end touch latency. Unchanged p95 <16 ms gate; all 600 solids retained.",
+  "runs": [
+    {
+      "elements": 100,
+      "parts": 600,
+      "frames": 30,
+      "samples": 30,
+      "medianMs": 1.399999976158142,
+      "p95Ms": 5.100000023841858,
+      "maxMs": 23.200000047683716
+    },
+    {
+      "elements": 100,
+      "parts": 600,
+      "frames": 30,
+      "samples": 30,
+      "medianMs": 0.8999999761581421,
+      "p95Ms": 9.399999976158142,
+      "maxMs": 10.900000095367432
+    },
+    {
+      "elements": 100,
+      "parts": 600,
+      "frames": 31,
+      "samples": 31,
+      "medianMs": 0.9000000953674316,
+      "p95Ms": 5.5,
+      "maxMs": 9.200000047683716
+    }
+  ]
+}

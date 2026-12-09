@@ -1,0 +1,74 @@
+[
+  {
+    "parts": 519,
+    "instanced": 514,
+    "frames": 29,
+    "samples": 29,
+    "medianMs": 1.7999999970197678,
+    "p95Ms": 10.700000002980232,
+    "maxMs": 13.899999991059303,
+    "firstSubmissionMs": 0.5,
+    "prepared": "true",
+    "preparationMs": 2.2,
+    "renderScale": 0.5,
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "scope": "CPU upload/draw submission only in phone emulation; unchanged <16 ms p95 gate"
+  },
+  {
+    "parts": 679,
+    "instanced": 594,
+    "frames": 29,
+    "samples": 29,
+    "medianMs": 3,
+    "p95Ms": 8.700000002980232,
+    "maxMs": 12.900000005960464,
+    "firstSubmissionMs": 0.5999999940395355,
+    "prepared": "true",
+    "preparationMs": 28.6,
+    "renderScale": 0.5,
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "scope": "CPU upload/draw submission only in phone emulation; unchanged <16 ms p95 gate"
+  },
+  {
+    "parts": 519,
+    "instanced": 514,
+    "frames": 29,
+    "samples": 29,
+    "medianMs": 2,
+    "p95Ms": 8.700000002980232,
+    "maxMs": 11.700000002980232,
+    "firstSubmissionMs": 0.5,
+    "prepared": "true",
+    "preparationMs": 5.2,
+    "renderScale": 0.5,
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "scope": "CPU upload/draw submission only in phone emulation; unchanged <16 ms p95 gate"
+  },
+  {
+    "parts": 679,
+    "instanced": 594,
+    "frames": 29,
+    "samples": 29,
+    "medianMs": 2.5,
+    "p95Ms": 6.5,
+    "maxMs": 9.700000002980232,
+    "firstSubmissionMs": 0.3999999910593033,
+    "prepared": "true",
+    "preparationMs": 5.3,
+    "renderScale": 0.5,
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "scope": "CPU upload/draw submission only in phone emulation; unchanged <16 ms p95 gate"
+  }
+]

@@ -18,7 +18,7 @@ export default function RoomShellPreview({config,shell}:{config:Partial<ClosetCo
     <p className="text-sm">Your inventory and fit measurements are used in both layouts. No room changes have been applied.</p>
     <div className="grid gap-3 lg:grid-cols-2">{([['Current room',result.current],['Proposed room',result.proposed]] as const).map(([label,layout])=>{
       const room=roomSize(layout);
-      return <figure key={label}><figcaption className="text-sm font-semibold">{label}</figcaption><div role="img" aria-label={`${label} floor plan`} dangerouslySetInnerHTML={{__html:renderFloorPlan(layout,{roomWidth:room.width,roomDepth:room.depth,unitDepth:layout.dimensions.depth})}}/></figure>;
+      return <figure key={label}><figcaption className="text-sm font-semibold">{label}</figcaption><div role="img" aria-label={`${label} floor plan`} dangerouslySetInnerHTML={{__html:renderFloorPlan(layout,{woodFinish:config.userInfo?.woodFinish,roomWidth:room.width,roomDepth:room.depth,unitDepth:layout.dimensions.depth})}}/></figure>;
     })}</div>
     <h5 className="font-semibold mt-3">Storage impact</h5><ul className="text-sm">{result.proposed.capacity?.filter(r=>r.required>0||r.available!==(result.current.capacity?.find(c=>c.label===r.label)?.available??0)).map(r=><li key={r.label}>{r.label}: {(result.current.capacity?.find(c=>c.label===r.label)?.available??0).toFixed(2)} → {r.available.toFixed(2)} {r.unit}; short by {Math.max(0,r.required-r.available).toFixed(2)}.</li>)}</ul>
     <p className="text-sm">{result.retained} organizer plans may need reassignment after applying this room.</p>

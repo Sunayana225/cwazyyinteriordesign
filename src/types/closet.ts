@@ -53,6 +53,7 @@ export interface WardrobeItems {
 
 export type UserRole = 'homeowner' | 'renter' | 'designer' | 'architect' | 'browsing';
 export interface UserPreferences {
+  region?:string; // User-supplied location context, not inferred code compliance.
   userType: UserRole;
   stylePreference: 'minimal' | 'glam' | 'rustic' | 'modern' | 'luxury';
   woodFinish: 'light' | 'medium' | 'dark' | 'white';
@@ -66,6 +67,7 @@ export interface UserPreferences {
 export type DrawerPosition = 'bottom' | 'middle' | 'top';
 
 export interface ZoneOverrides {
+  freeform?:Partial<Record<ClosetWall['wallId'],import('@/lib/freeform').CupboardDesign>>;
   drawerPosition?: DrawerPosition;   // reposition drawer stack within its column
   /** Canvas-edited column recipe, per wall. A wall absent from this record keeps the
    * engine's own column decision, so overrides are additive and never all-or-nothing.
@@ -82,6 +84,7 @@ export type LayoutColumnType = 'long-hang' | 'short-hang' | 'drawers' | 'shoe-sh
 /** One user-placed column, ordered left to right across the elevation. `width` is in
  * inches; the set is normalized to the wall width when applied. */
 export interface LayoutColumn {
+  storageItemId?:string;
   id: string;
   type: LayoutColumnType;
   width: number;
@@ -95,6 +98,13 @@ export interface LayoutWarning {
 }
 
 export interface ClosetZone {
+  frontOnly?:boolean;
+  fittingDepth?:number;
+  front?:import('@/lib/cabinetFittings').CabinetFront;
+  fitting?:import('@/lib/cabinetFittings').CabinetFitting;
+  elementId?:string;
+  userLabel?:string;
+  storageItemId?:string;
   type: 'double-hang' | 'long-hang' | 'shoe-shelves' | 'drawers' | 'top-shelves' | 'accessories';
   x: number; // position from left
   y: number; // position from bottom  
@@ -114,6 +124,9 @@ export interface WallReservation {
   sources:Array<{kind:'window'|'obstacle';id:string;label:string}>;
 }
 export interface ClosetWall {
+  inset?:number;
+  surveyPlacement?:import('@/lib/wallSegments').WallPlacement;
+  placement?:import('@/lib/wallSegments').WallPlacement;
   wallId: 'back' | 'left' | 'right' | 'corridor-a' | 'corridor-b' | 'island-unit';
   label: string;         // 'BACK WALL' / 'LEFT WALL' etc.
   elevationRef: string;  // 'EL-A' / 'EL-B' / 'EL-C'
@@ -125,6 +138,7 @@ export interface ClosetWall {
 }
 
 export interface ShelfConfig {
+  storageItemId?:string;
   height: number; // inches from bottom of zone
   depth: number;
   spacing: number; // height between shelves
@@ -133,6 +147,7 @@ export interface ShelfConfig {
 }
 
 export interface RodConfig {
+  storageItemId?:string;
   height: number; // absolute inches above finished floor
   depth: number;
   length: number;
@@ -140,6 +155,12 @@ export interface RodConfig {
 }
 
 export interface DrawerConfig {
+  label?:string;
+  fitError?:number; // Conservative loss per inner dimension, independent of nominal box geometry.
+  runnerSKU?:string;
+  extension?:number;
+  sideThickness?:number;
+  storageItemId?:string;
   height: number;
   width: number; 
   depth: number;
@@ -148,6 +169,7 @@ export interface DrawerConfig {
 }
 
 export interface ClosetLayout {
+  decision?:{policyVersion:string;candidatesExamined:number;termination:'complete'|'evaluation limit';objective:{mustFitDeficit:number;shortfall:number};status:'candidate-with-conflicts'|'unmet-required-demand'|'candidate'};
   planning?: PlanningOptions;
   closetType: ClosetType;              // what shape this closet is
   dimensions: ClosetDimensions;        // primary wall / room dimensions
@@ -215,6 +237,21 @@ export interface ClosetCalculationInput {
 export type CalculationResult = ClosetLayout;
 
 export interface PlanningOptions {
+  review?:import('@/lib/planningReviewSettings').PlanningReview;
+  budget?:{amount:number;currency:string};
+  hardware?:import('@/lib/hardwareSettings').HardwareOptions;
+  tolerances?:import('@/lib/hardwareSettings').ToleranceOptions;
+  supplier?:import('@/lib/supplierCatalog').SupplierSelection;
+  /** Directed measured segments: cabinet depth lies left of start → end. Replaces legacy fitted walls. */
+  wallSegments?:import('@/lib/wallSegments').WallSegment[];
+  searchBudget?:64|192;
+  doors?:import('@/lib/doorSettings').MeasuredDoor[];
+  roomOutline?:import('@/lib/roomOutline').RoomPoint[];
+  access?:import('@/lib/accessSettings').AccessOptions;
+  fabrication?:import('@/lib/fabrication').FabricationOptions;
+  windowStrategy?:'reserve-column'|'fit-around';
+  storageItems?:import('@/lib/customStorage').StorageItem[];
+  allocationMode?:'zoned'|'adaptive';
   tieDimensions?:import('@/lib/tieStorage').TieDimensions;
   upperStorage?:boolean; // Use spare height above hanging and shoes; enabled by default.
   accessoryShelfOpening?:number; // Minimum clear opening for adaptive accessory shelves (inches).
@@ -223,10 +260,10 @@ export interface PlanningOptions {
   shoeHeights?:ShoeCollection;
   shoePairWidths?:Partial<ShoeCollection>;
   shoeLengths?:Partial<ShoeCollection>;
-  bagDimensions?:{width?:number;height?:number};
+  bagDimensions?:{width?:number;height?:number;depth?:number};
   supportSpan?:number;
   clearanceTarget?:number;
-  walls?:Partial<Record<ClosetWall['wallId'],{depth?:number;priority?:'default'|'hanging'|'shoes'|'folded'|'accessories';ceilingHeight?:number;baseboard?:number;floorOffset?:number}>>;
+  walls?:Partial<Record<ClosetWall['wallId'],{depth?:number;priority?:'default'|'hanging'|'shoes'|'folded'|'accessories';ceilingHeight?:number;baseboard?:number;floorOffset?:number;ceilingProfile?:Array<{offset:number;height:number}>}>>;
   door?:{wall:'front'|'back'|'left'|'right';offset:number;width:number;hinge:'left'|'right';swing:'in'|'out';check?:'envelope'|'sector'};
   windows?:Array<{id:string;label?:string;wall:ClosetWall['wallId'];offset:number;width:number;sill:number;height:number}>;
   obstacles?:Array<{id:string;label:string;x:number;y:number;width:number;depth:number;mobility?:'fixed'|'movable'}>;

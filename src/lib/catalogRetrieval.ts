@@ -1,0 +1,3 @@
+export interface CatalogRetrieval {retrievedFrom?:string;retrievedAt?:string;}
+export function retrievalIssue(v:CatalogRetrieval):boolean {if(v.retrievedFrom===undefined&&v.retrievedAt===undefined)return false;try{if(typeof v.retrievedFrom!=='string'||v.retrievedFrom.length>500)return true;const u=new URL(v.retrievedFrom);return u.protocol!=='https:'||!!u.username||!!u.password||typeof v.retrievedAt!=='string'||!Number.isFinite(Date.parse(v.retrievedAt))||new Date(v.retrievedAt).toISOString()!==v.retrievedAt;}catch{return true;}}
+export const retrievalFields=(v:CatalogRetrieval):CatalogRetrieval=>v.retrievedFrom!==undefined?{retrievedFrom:v.retrievedFrom,retrievedAt:v.retrievedAt}:{};

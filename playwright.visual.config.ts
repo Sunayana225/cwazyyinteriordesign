@@ -6,5 +6,5 @@ export default defineConfig({
   webServer: undefined,
   testMatch: '**/visual.spec.ts',
   outputDir: 'test-results-visual',
-  projects: [{ name: 'chromium', use: { browserName: 'chromium', channel: 'chromium' } }],
+  projects: [{ name: 'chromium', use: { browserName: 'chromium', channel: process.env.PLAYWRIGHT_USE_HEADLESS_SHELL==='1'?undefined:'chromium' } }],
 });

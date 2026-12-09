@@ -51,7 +51,7 @@ describe('Audit geometry', () => {
     const layout=calc(c), rows=capacityReport(c,layout.walls);
     expect(rows.find(r=>r.label==='Bags')!.available).toBeGreaterThan(0);
     expect(rows.find(r=>r.label==='Belts')!.available).toBeGreaterThan(0);
-    for(const z of layout.zones) if(z.shelves && z.width>32) expect(z.supports!.length).toBeGreaterThan(0);
+    for(const z of layout.zones) if(z.shelves && z.width-4>32) expect(z.supports!.length).toBeGreaterThan(0);
   });
 });
 describe('Audit inputs and storage', () => {

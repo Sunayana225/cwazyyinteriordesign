@@ -1,5 +1,9 @@
 import type { ClosetLayout, DrawerConfig } from '@/types/closet';
 import { escapeHTML, ORGANIZER_FOOTPRINTS, ORGANIZER_BANDS, MAX_COMPARTMENTS } from './design';
+import {frontBlocksRect} from './cabinetFrontAccess';
+export function closedFrontDrawerIds(layout:ClosetLayout):Set<string>{return new Set(layout.walls.flatMap(w=>w.zones.flatMap((z,zi)=>(z.drawers??[]).flatMap((d,di)=>{
+ const rect={x:z.x+(z.width-d.width)/2,y:d.position,width:d.width,height:d.height};return frontBlocksRect(z,rect)||w.zones.some(f=>f.frontOnly&&frontBlocksRect(f,rect))?[drawerKey(w.wallId,zi,di,z.elementId)]:[];
+ }))));}
 
 export interface Compartment { id: string; x: number; y: number; w: number; h: number; label: string; category: string; quantity: number; color: string; notes?:string;item?:{width:number;depth:number;height:number;rotate:boolean}; }
 export interface DrawerInterior {
@@ -28,9 +32,9 @@ export const PRESETS = [
   { name:'Tech',rows:2,cols:2,category:'Tech', description:'Target bands: a 7 in device bay, 3 in cable wells and a 4.5 in charger bay.' },
   { name:'Underwear',rows:4,cols:2,category:'Underwear', description:'Wells near 5.5 by 4 in for folded pieces.' },
 ];
-export function drawerKey(wall: string, zone: number, index: number) { return `${wall}:${zone}:${index}`; }
+export function drawerKey(wall: string, zone: number, index: number,elementId?:string) { return elementId?`${wall}:e-${elementId}:${index}`:`${wall}:${zone}:${index}`; }
 export function drawerTargets(layout: ClosetLayout): DrawerTarget[] {
-  return layout.walls.flatMap(w=>w.zones.flatMap((z,zi)=>(z.drawers??[]).map((drawer,di)=>({id:drawerKey(w.wallId,zi,di),identity:`${w.wallId}/${z.type}/${z.x}/${drawer.purpose}/${di}`,label:`${w.label} · drawer ${di+1} (${drawer.purpose})`,drawer}))));
+  return layout.walls.flatMap(w=>w.zones.flatMap((z,zi)=>(z.drawers??[]).map((drawer,di)=>({id:drawerKey(w.wallId,zi,di,z.elementId),identity:z.elementId?`${w.wallId}/element/${z.elementId}/${di}`:`${w.wallId}/${z.type}/${z.x}/${drawer.purpose}/${di}`,label:`${w.label} · ${drawer.label||`drawer ${di+1} (${drawer.purpose})`}`,drawer}))));
 }
 export function grid(rows:number, cols:number, category='General'): Compartment[] {
   if (!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<1||rows>6||cols>6) throw new Error('Choose 1–6 rows and columns.');
@@ -131,7 +135,7 @@ export function templateCells(preset:typeof PRESETS[number],inner:{width:number;
 export function defaultInterior(d:DrawerConfig): DrawerInterior {
   return {version:1,name:'Drawer organizer',notes:'',material:'Bamboo',liner:'None',thickness:.25,clearance:.75,source:{width:d.width,depth:d.depth,height:d.height},cells:grid(1,1)};
 }
-export function innerSize(d:DrawerConfig, p:DrawerInterior) { return p.measured??{width:Math.max(.1,d.width-2*p.clearance),depth:Math.max(.1,d.depth-2*p.clearance),height:Math.max(.1,d.height-1)}; }
+export function innerSize(d:DrawerConfig, p:DrawerInterior) { const clearance=Math.max(p.clearance,d.sideThickness??0);return p.measured??{width:Math.max(.1,d.width-2*clearance-(d.fitError??0)),depth:Math.max(.1,d.depth-2*clearance-(d.fitError??0)),height:Math.max(.1,d.height-1-(d.fitError??0))}; }
 /** Normalized clear opening. Divided plans reserve half thickness on each edge;
  * an undivided tray has no divider deduction. Used by both drawings and dimensions. */
 export function cellOpening(c:Compartment,d:DrawerConfig,p:DrawerInterior) {
@@ -189,7 +193,7 @@ export function validInteriors(value:unknown):boolean {
   const num=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
   const str=(v:unknown,max:number)=>typeof v==='string'&&v.length<=max;
   return Object.entries(value).every(([key,p]:[string,any])=>{
-    if(!/^(back|left|right|corridor-a|corridor-b|island-unit):\d+:\d+$/.test(key)||!p||p.version!==1||!str(p.name,80)||!str(p.notes,500)||!MATERIALS.includes(p.material)||!LINERS.includes(p.liner)||!num(p.thickness,.125,1)||!num(p.clearance,0,2)||!p.source||!['width','height','depth'].every(k=>num(p.source[k],.1,100000))||!Array.isArray(p.cells)||p.cells.length<1||p.cells.length>36)return false;
+    if(!/^(back|left|right|corridor-a|corridor-b|island-unit):(?:\d+|e-[a-zA-Z0-9_-]{1,80}):\d+$/.test(key)||!p||p.version!==1||!str(p.name,80)||!str(p.notes,500)||!MATERIALS.includes(p.material)||!LINERS.includes(p.liner)||!num(p.thickness,.125,1)||!num(p.clearance,0,2)||!p.source||!['width','height','depth'].every(k=>num(p.source[k],.1,100000))||!Array.isArray(p.cells)||p.cells.length<1||p.cells.length>36)return false;
     const cells=p.cells as Compartment[];
     if(p.identity!==undefined&&!str(p.identity,200))return false;
     if(p.dividerNames!==undefined&&(!p.dividerNames||typeof p.dividerNames!=='object'||Array.isArray(p.dividerNames)||Object.keys(p.dividerNames).length>144||Object.entries(p.dividerNames).some(([key,name])=>!/^([xy]):0\.\d+$/.test(key)||!str(name,80))))return false;

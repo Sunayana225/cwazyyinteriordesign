@@ -1,16 +1,18 @@
 import { test, expect } from '@playwright/test';
 
 test('wheel zoom holds the pointer anchor and native two-finger gestures zoom the canvas',async({page,context})=>{
-  await page.goto('/configure');const region=page.getByRole('region',{name:'Drawing canvas. Use zoom controls and scroll to pan.'}).first();await region.scrollIntoViewIfNeeded();
+  await page.goto('/configure');await expect(page.getByText('Draft saved on this device',{exact:true})).toBeVisible();const region=page.getByRole('region',{name:'Drawing canvas. Use zoom controls and scroll to pan.'}).first();await region.scrollIntoViewIfNeeded();await region.hover();
   const box=await region.boundingBox();expect(box).not.toBeNull();const x=box!.x+box!.width/2,y=box!.y+Math.min(box!.height/2,100);
+  expect(await region.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),{x,y})).toBe(true);
   const before=await region.evaluate(el=>({left:el.scrollLeft,top:el.scrollTop}));
-  await page.mouse.move(x,y);await page.keyboard.down('Control');await page.mouse.wheel(0,-80);await page.keyboard.up('Control');
+  await page.mouse.move(x,y);await page.keyboard.down('Control');await page.mouse.wheel(0,-80);
   await expect.poll(()=>region.locator('div[role=presentation]').evaluate(el=>parseFloat((el as HTMLElement).style.width))).toBeGreaterThan(100);
+  await page.keyboard.up('Control');
   await expect.poll(async()=>{const after=await region.evaluate(el=>({left:el.scrollLeft,zoom:parseFloat((el.firstElementChild as HTMLElement).style.width)/100}));return Math.abs(after.left-((before.left+box!.width/2)*after.zoom-box!.width/2));}).toBeLessThan(5);
   await page.getByRole('button',{name:'Reset view',exact:true}).click();
   // Clicking the toolbar can scroll the page. Resolve the canvas again before
   // sending native touch coordinates, otherwise the gesture can hit the header.
-  await region.scrollIntoViewIfNeeded();
+  await region.scrollIntoViewIfNeeded();await region.hover();
   const touchBox=await region.boundingBox();expect(touchBox).not.toBeNull();
   const touchX=touchBox!.x+touchBox!.width/2,touchY=touchBox!.y+Math.min(touchBox!.height/2,100);
   const client=await context.newCDPSession(page);await client.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});

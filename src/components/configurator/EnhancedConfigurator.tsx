@@ -10,8 +10,12 @@ import {
 } from '@/types/closet';
 import { Calculator, Shirt, Package, Palette, ChevronRight, ChevronLeft, Check, LayoutGrid, Sparkles } from 'lucide-react';
 
-import { DimensionsStep, AmenitiesStep, getVillaFlag } from './SpaceSteps';
-import { WardrobeStep, ShoesStep } from './InventorySteps';
+import dynamic from 'next/dynamic';
+import {getVillaFlag} from '@/lib/spaceScale';
+const DimensionsStep=dynamic(()=>import('./SpaceSteps').then(m=>m.DimensionsStep),{loading:()=> <p role="status">Opening space measurements...</p>});
+const AmenitiesStep=dynamic(()=>import('./SpaceSteps').then(m=>m.AmenitiesStep));
+const WardrobeStep=dynamic(()=>import('./InventorySteps').then(m=>m.WardrobeStep));
+const ShoesStep=dynamic(()=>import('./InventorySteps').then(m=>m.ShoesStep));
 import { PreferencesStep, ShapeStep } from './PreferenceSteps';
 interface EnhancedConfiguratorProps {
   config: Partial<ClosetConfiguration>;
@@ -46,7 +50,10 @@ export function EnhancedConfigurator({ config, onConfigChange, userType }: Enhan
 
   const steps = isVilla ? [...baseSteps, villaStep] : baseSteps;
 
-  const currentStepIndex = steps.findIndex(step => step.key === currentStep);
+  const matchedStepIndex = steps.findIndex(step => step.key === currentStep);
+  // The amenities step can disappear for one render before the corrective effect runs;
+  // fall back to the last step so navigation and the "Step n of m" header stay valid.
+  const currentStepIndex = matchedStepIndex >= 0 ? matchedStepIndex : steps.length - 1;
 
   const updateLocalConfig = (updates: Partial<ClosetConfiguration>) => {
     onConfigChange(updates);

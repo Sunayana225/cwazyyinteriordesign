@@ -4,11 +4,14 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 
+const ease = [0.22, 0.61, 0.36, 1] as const;
+
 const fadeUp = {
-  hidden: { y: 18 },
+  hidden: { opacity: 0, y: 16 },
   visible: (i: number) => ({
+    opacity: 1,
     y: 0,
-    transition: { delay: i * 0.1, duration: 0.5, ease: 'easeOut' },
+    transition: { delay: i * 0.08, duration: 0.6, ease },
   }),
 };
 
@@ -28,22 +31,22 @@ export function InspirationGallery() {
       <motion.div
         initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.15 }}
         custom={0} variants={fadeUp}
-        className="text-center mb-16"
+        className="text-center mb-20"
       >
-        <span className="text-xs font-medium tracking-widest uppercase text-taupe-400">Styles</span>
-        <h2 className="font-serif text-4xl md:text-5xl text-charcoal-600 mt-4 mb-4">Find your aesthetic</h2>
-        <p className="text-lg text-charcoal-400 max-w-xl mx-auto">
+        <span className="block text-[11px] font-medium uppercase tracking-[0.3em] text-[#c9a87c]">Styles</span>
+        <h2 className="font-serif text-4xl md:text-5xl font-light text-[#fafaf9] tracking-[-0.02em] mt-5 mb-5">Find your aesthetic</h2>
+        <p className="text-lg text-[#a8a29e] max-w-xl mx-auto leading-relaxed">
           Six distinct moods — each one a starting point, not a constraint.
         </p>
       </motion.div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-px bg-[rgba(168,162,158,0.1)] border border-[rgba(168,162,158,0.1)]">
         {galleryItems.map(({ label, palette, desc }, i) => (
-          <motion.div
+          <motion.article
             key={label}
             initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.1 }}
             custom={i} variants={fadeUp}
-            className="group relative bg-cream-50 rounded-2xl overflow-hidden border border-cream-200 hover:border-taupe-300 transition-colors"
+            className="group flex flex-col bg-[#1c1917] hover:bg-[#292524] transition-colors duration-500"
           >
             {/* Colour palette preview */}
             <div className="flex h-24" aria-hidden>
@@ -52,20 +55,17 @@ export function InspirationGallery() {
               ))}
             </div>
 
-            <div className="p-5">
-              <h3 className="font-serif text-lg text-charcoal-600 mb-1">{label}</h3>
-              <p className="text-sm text-charcoal-400 leading-relaxed">{desc}</p>
-            </div>
-
-            <Link
-              href="/gallery"
-              className="absolute inset-0 flex items-end p-5 bg-gradient-to-t from-charcoal-600/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <span className="text-white text-sm font-medium flex items-center gap-1">
+            <div className="flex flex-1 flex-col p-6">
+              <h3 className="font-serif text-xl font-light text-[#fafaf9] mb-2 tracking-[-0.01em]">{label}</h3>
+              <p className="text-sm text-[#a8a29e] leading-relaxed">{desc}</p>
+              <Link
+                href="/gallery"
+                className="mt-6 inline-flex items-center gap-2 self-start text-[11px] font-medium uppercase tracking-[0.18em] text-[#a8a29e] border-b border-[rgba(168,162,158,0.2)] group-hover:border-[#c9a87c] group-hover:text-[#c9a87c] pb-1 transition-all duration-300"
+              >
                 See full gallery <ArrowRight size={14} />
-              </span>
-            </Link>
-          </motion.div>
+              </Link>
+            </div>
+          </motion.article>
         ))}
       </div>
     </div>
@@ -102,20 +102,21 @@ export function WhyUs() {
         custom={0} variants={fadeUp}
         className="text-center mb-20"
       >
-        <span className="text-xs font-medium tracking-widest uppercase text-taupe-400">Why Alvéo</span>
-        <h2 className="font-serif text-4xl md:text-5xl text-charcoal-600 mt-4">Built different, by design</h2>
+        <span className="block text-[11px] font-medium uppercase tracking-[0.3em] text-[#c9a87c]">Why Alvéo</span>
+        <h2 className="font-serif text-4xl md:text-5xl font-light text-[#fafaf9] tracking-[-0.02em] mt-5">Built different, by design</h2>
       </motion.div>
 
-      <div className="grid md:grid-cols-3 gap-10 md:gap-16">
+      <div className="grid md:grid-cols-3 gap-x-16 gap-y-12">
         {features.map(({ number, title, description }, i) => (
           <motion.div
             key={number}
             initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.1 }}
             custom={i + 1} variants={fadeUp}
+            className="border-t border-[rgba(168,162,158,0.12)] pt-6"
           >
-            <p className="font-serif text-4xl text-taupe-500 mb-4 leading-none">{number}</p>
-            <h3 className="font-serif text-xl text-charcoal-600 mb-3">{title}</h3>
-            <p className="text-charcoal-400 leading-relaxed text-sm">{description}</p>
+            <p className="font-serif text-4xl text-[#c9a87c] mb-5 leading-none font-light">{number}</p>
+            <h3 className="font-serif text-xl font-light text-[#fafaf9] mb-3 tracking-[-0.01em]">{title}</h3>
+            <p className="text-[#a8a29e] leading-relaxed text-sm">{description}</p>
           </motion.div>
         ))}
       </div>

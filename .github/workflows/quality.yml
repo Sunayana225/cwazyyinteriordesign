@@ -35,6 +35,13 @@ jobs:
         run: npm run lint
       - name: Run regression tests
         run: npm test
+      - name: Verify production runner failure and shard handling
+        run: npm run test:production-runner
+      - name: Gate allocation quality against frozen fixtures
+        run: |
+          npm run evaluate:designs
+          npm run evaluate:designs -- --refined
+          npm run evaluate:manufacturing
       - name: Benchmark dense organizer editing and backup validation
         run: npm run benchmark:organizers
       - name: Build and type-check production application
@@ -53,6 +60,9 @@ jobs:
           path: |
             playwright-report/
             test-results-production/
+            test-results/design-quality.json
+            test-results/design-quality-refined.json
+            test-results/manufacturing-quality.json
             test-results/bundle-report.json
             test-results/organizer-benchmark.json
           retention-days: 7

@@ -39,7 +39,7 @@ test('switching workspaces preserves the design and persists the selected role',
     const current=await draft(page);
     expect({...current,userInfo:{...current.userInfo,userType:original.userInfo.userType}}).toEqual(original);
     await page.locator('#studio-guide summary').click();
-    await expect(page.locator('#studio-guide .studio-tool-results button')).toHaveCount(9);
+    await expect(page.locator('#studio-guide .studio-tool-results button')).toHaveCount(12);
     await page.locator('#studio-guide summary').click();
   }
   await page.reload();await expect(page.getByLabel('User mode')).toHaveValue('browsing');

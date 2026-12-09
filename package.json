@@ -13,9 +13,14 @@
     "test:browser": "playwright test",
     "test:visual": "playwright test --config=playwright.visual.config.ts",
     "benchmark": "tsx scripts/benchmark.ts",
-    "test:production": "playwright test --config=playwright.production.config.ts",
+    "test:production": "node scripts/run-production-tests.mjs",
     "check:bundle": "tsx scripts/bundle-budget.ts",
-    "benchmark:organizers": "tsx scripts/benchmark-organizers.ts"
+    "benchmark:organizers": "tsx scripts/benchmark-organizers.ts",
+    "benchmark:spatial": "tsx scripts/benchmark-spatial.ts",
+    "benchmark:fittings": "tsx scripts/benchmark-fittings.ts",
+    "evaluate:designs": "tsx scripts/evaluate-designs.ts",
+    "evaluate:manufacturing": "tsx scripts/evaluate-manufacturing.ts",
+    "test:production-runner": "node --test scripts/production-test-runner.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.0",
@@ -51,5 +56,8 @@
   ],
   "engines": {
     "node": ">=22.12.0"
+  },
+  "overrides": {
+    "postcss-selector-parser": "^7.1.6"
   }
 }

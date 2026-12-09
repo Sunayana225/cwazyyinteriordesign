@@ -96,7 +96,7 @@ export default function GalleryPage(){
   const width=isWalkIn(config.closetType)?config.roomDimensions!.roomWidth:config.dimensions.width;
   const depth=isWalkIn(config.closetType)?config.roomDimensions!.roomDepth:config.dimensions.depth;
   return {...item,config,layout,width,depth,
-   spatial:renderSpatial(layout,{style:config.userInfo.stylePreference,woodFinish:config.userInfo.woodFinish,labels:false,angle:-30,elevation:30}),
+   spatial:renderSpatial(layout,{idPrefix:`gallery-spatial-${item.id}`,style:config.userInfo.stylePreference,woodFinish:config.userInfo.woodFinish,labels:false,angle:-30,elevation:30}),
    elevation:new ClosetSVGRenderer(layout,{idPrefix:`gallery-${item.id}`,showDimensions:true,showLabels:false,style:config.userInfo.stylePreference,woodFinish:config.userInfo.woodFinish}).renderElevation()};
  }),[]);
  const filtered=designs.filter(item=>activeTag==='All'||item.style===activeTag);

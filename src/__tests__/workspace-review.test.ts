@@ -3,8 +3,8 @@ import { workspaceReview } from '@/lib/workspaceReview';
 import { DEFAULT_CONFIG } from '@/lib/design';
 import { ClosetLayoutEngine } from '@/engine/ClosetLayoutEngine';
 
-function clearLayout() {
-  const layout=new ClosetLayoutEngine(DEFAULT_CONFIG).calculateLayout();
+function clearLayout(planning?:import('@/types/closet').PlanningOptions) {
+  const layout=new ClosetLayoutEngine({...DEFAULT_CONFIG,...(planning?{planning}:{})}).calculateLayout();
   layout.capacity=[{label:'Bags',required:2,available:2,unit:'bags'}];
   layout.layoutWarnings=[];layout.inputWarnings=[];
   return layout;
@@ -12,8 +12,7 @@ function clearLayout() {
 
 describe('live workflow guidance',()=>{
   it('prioritizes an actual room conflict over a shortage for every working role',()=>{
-    const layout=clearLayout();
-    layout.planning={windows:[{id:'outside',wall:'back',offset:90,width:24,sill:36,height:36}]};
+    const layout=clearLayout({windows:[{id:'outside',wall:'back',offset:90,width:24,sill:36,height:36}]});
     layout.capacity![0].required=20;
     for(const role of ['homeowner','designer','architect','renter'] as const){
       const review=workspaceReview(role,layout);
@@ -46,7 +45,7 @@ describe('live workflow guidance',()=>{
     expect(workspaceReview('designer',layout).notices).toHaveLength(2);
   });
   it('offers different handoffs after modeled conflicts and shortages are resolved',()=>{
-    const layout=clearLayout();layout.planning={windows:[{id:'survey',wall:'back',offset:4,width:12,sill:92,height:2}]};
+    const layout=clearLayout({windows:[{id:'survey',wall:'back',offset:4,width:12,sill:92,height:2}]});
     const before=structuredClone(layout);
     expect(workspaceReview('homeowner',layout,'current').next.action).toBe('library');
     expect(workspaceReview('architect',layout,'current').next.title).toBe('Review coordination package');

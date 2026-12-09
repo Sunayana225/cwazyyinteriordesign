@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": ".next-spatial-validation/tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next-spatial-validation/types/**/*.ts",
+    ".next-spatial-validation/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next"]
+}

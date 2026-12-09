@@ -1,0 +1,686 @@
+{
+  "C001": {
+    "status": "in-progress",
+    "scope": "Editorial type scale across home, navigation, studio and 3D panel. Individual editor typography and wrapping cover the stage, inspector and navigation at narrow widths; full content and 400 percent zoom audit remains open.",
+    "evidence": [
+      "src/app/globals.css",
+      "tests/browser/luxury-studio.spec.ts",
+      "src/components/configurator/SpatialElementEditor.tsx",
+      "tests/browser/atelier-editing.spec.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-framing-2026-10-26.md",
+      "src/lib/touchViewport.ts",
+      "src/__tests__/touch-viewport.test.ts",
+      "tests/browser/arrange-elements.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts"
+    ]
+  },
+  "C002": {
+    "status": "in-progress",
+    "scope": "Warm studio surfaces, material controls, primary actions and settings accents; broader contrast matrix remains open. Individual editor surfaces, readable inspector fields and explicit focus/selected states now share the studio palette. Measured composition cards use warm surfaces, readable contrasting measurements and a compact two-column phone layout; scoped contrast and reflow checks cover the added controls. Optional precision-positioning surfaces and on-scene thumb controls share the warm palette; their narrow-screen presentation and contrast are checked. Luxury main/editor/export plans now coordinate timber finish and editor lighting with the 3D palettes; technical timber remains neutral. Room-shell and obstacle-move previews preserve timber finishes; luxury plans identify timber and lighting with a material key.",
+    "evidence": [
+      "src/app/globals.css",
+      "tests/browser/luxury-studio.spec.ts",
+      "src/components/configurator/SpatialElementEditor.tsx",
+      "tests/browser/atelier-editing.spec.ts",
+      "docs/improvements/execution-framing-2026-10-26.md",
+      "src/lib/touchViewport.ts",
+      "src/__tests__/touch-viewport.test.ts",
+      "tests/browser/arrange-elements.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "docs/improvements/execution-positioning-2026-10-26.md",
+      "src/lib/elementPositioning.ts",
+      "src/components/configurator/ElementPositionTools.tsx",
+      "src/__tests__/element-positioning.test.ts",
+      "src/__tests__/selected-plan-projection.test.ts",
+      "tests/browser/position-tools.spec.ts",
+      "docs/improvements/execution-coordinated-materials-2026-10-26.md",
+      "src/__tests__/spatial-instances.test.ts",
+      "src/__tests__/fitting-plan.test.ts",
+      "src/__tests__/drawing-text.test.ts",
+      "tests/browser/direct-group-editing.spec.ts",
+      "docs/improvements/execution-sparse-hardware-2026-10-26.md",
+      "src/__tests__/spatial-instance-upload.test.ts",
+      "src/__tests__/spatial-gpu-viewport.test.ts",
+      "tests/browser/room-shell-preview.spec.ts",
+      "tests/browser/obstacle-preview.spec.ts"
+    ]
+  },
+  "C003": {
+    "status": "in-progress",
+    "scope": "Primary design actions, quiet camera tools, disabled states and visible focus. Individual editor has a prominent checked Apply action, secondary view controls and 44 px targets; all feature-specific action hierarchies remain under review. Contextual framing and property commands remain secondary to checked Apply, with native disabled states and thumb-sized targets.",
+    "evidence": [
+      "src/app/globals.css",
+      "tests/browser/luxury-studio.spec.ts",
+      "src/components/configurator/SpatialElementEditor.tsx",
+      "tests/browser/atelier-editing.spec.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-framing-2026-10-26.md",
+      "src/lib/touchViewport.ts",
+      "src/__tests__/touch-viewport.test.ts",
+      "tests/browser/arrange-elements.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts"
+    ]
+  },
+  "C004": {
+    "status": "complete",
+    "scope": "Four dimension-preserving cabinet finish swatches update the design preference, 3D preview, presentation and SVG; selection persists in the draft.",
+    "evidence": [
+      "src/components/configurator/SpatialPreview.tsx",
+      "tests/browser/luxury-studio.spec.ts"
+    ]
+  },
+  "C005": {
+    "status": "in-progress",
+    "scope": "Model-first 3D layout with separated material, camera and saved-view controls. Individual workspace separates composition, element properties and floor plan with explicit navigation; simplification of other advanced planning panels remains open. Selection tools and a collapsed Drag precision section keep frequent actions available while direction and proportion constraints stay optional. An expandable measured-geometry card keeps detailed positional context available without permanently expanding the inspector; narrow-screen history and fit actions remain in the workspace navigation. Arrange and match groups dimension reference controls and checked target-wall placements in one optional warm inspector panel. A measured selection card below the composition provides width, height and offsets with direct property navigation; dedicated centred zoom and room framing reduce trips through camera fields. Precision positioning groups same-wall reference alignment, exact spacing/insets, reflection, dimension swapping and starting-geometry reset in an optional panel. On-scene precision buttons reduce trips to the inspector. Repeated compartments now have local direction, spacing and count controls with a measured elevation preview. Atomic creation rejects overlaps and usable-wall overflow; accepted copies retain independent identities, metadata, full fit review and grouped undo. Optional same-wall batch arrangement supports compartment selection, exact group offsets, six reference alignments, equal clear gaps with fixed outer parts and reference dimension matching. A measured gold elevation previews changes; atomic geometry checks reject locked targets, boundary violations and overlaps before one undoable draft commit. Native mobile controls reduce repeated individual edits; full room, hardware and belongings checks still gate Apply. Direct 3D multi-selection now uses native face taps, desktop modifiers and keyboard membership, a hidden-part list, whole-wall selection, rigid snapped group dragging and whole-group wall transfer. Gold member highlights, a dashed projected outline and multi-element floor-plan projections identify the selection. Keyboard movement, held thumb nudges and framing operate on the group; cancellation restores every member and one-step history retains membership. Physical-device and wider interaction verification remain open. Direct group resizing now scales dimensions, relative positions and gaps from a shared lower-left anchor, with a bronze corner handle, linked proportions, axis constraints, grid rounding, thumb and keyboard sizing, collision review and atomic history. Touch/mouse rectangle selection uses projected face centres, excludes locked parts and stays on one wall; cancelled selections preserve membership. Physical-device and full-frame latency validation remain open. Cached, animation-frame-coalesced marquee feedback now previews replace/add/remove selection, including removal outlines and a result count. Quarter-speed pointer resizing and measured group plan brackets with three drawing finishes extend mobile editing and presentation. The editor adds view-only daylight/warm/gallery lighting and a calibrated floor-plan graphic scale; shared SVG definitions and unchanged attributes are retained during editing. Mixed scenes now retain exact general meshes for curved hardware and glass alongside instanced cabinet and hardware boxes; both passes share camera depth. Floor plans show current hardware silhouettes and an enlarged keyboard-scrollable drawing sheet. Transparent rendering now reuses typed storage and skips unchanged viewport uploads; hardware plan silhouettes retain coincident solid counts, and narrow sheets preserve their title and legend. Architectural sheets now separate complete wrapped wall names into an elevation-reference key, preserving hardware linework and label space. Elevation keys now use word-aware Unicode-safe wrapping within their reserved columns. Enlarged architectural sheets support Home/End, Page Up/Down and Shift-arrow navigation with visible guidance.",
+    "evidence": [
+      "src/components/configurator/SpatialPreview.tsx",
+      "tests/browser/luxury-studio.spec.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-precision-2026-10-25.md",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "docs/improvements/execution-transactions-2026-10-25.md",
+      "docs/improvements/execution-arrangement-2026-10-25.md",
+      "tests/browser/arrange-elements.spec.ts",
+      "docs/improvements/execution-framing-2026-10-26.md",
+      "src/lib/touchViewport.ts",
+      "src/__tests__/touch-viewport.test.ts",
+      "docs/improvements/execution-positioning-2026-10-26.md",
+      "src/lib/elementPositioning.ts",
+      "src/components/configurator/ElementPositionTools.tsx",
+      "src/__tests__/element-positioning.test.ts",
+      "src/__tests__/selected-plan-projection.test.ts",
+      "tests/browser/position-tools.spec.ts",
+      "src/components/configurator/ElementRunPreview.tsx",
+      "src/__tests__/element-run.test.ts",
+      "docs/improvements/execution-runs-2026-10-26.md",
+      "src/lib/elementGroup.ts",
+      "src/components/configurator/ElementGroupTools.tsx",
+      "src/__tests__/element-group.test.ts",
+      "tests/browser/group-arrangement.spec.ts",
+      "docs/improvements/execution-group-arrangement-2026-10-26.md",
+      "src/lib/spatialGroupDrag.ts",
+      "src/__tests__/spatial-group-drag.test.ts",
+      "tests/browser/direct-group-editing.spec.ts",
+      "docs/improvements/execution-direct-groups-2026-10-26.md",
+      "src/renderer/spatialGPU.ts",
+      "src/components/configurator/useSpatialEditorJob.ts",
+      "src/__tests__/spatial-gpu-viewport.test.ts",
+      "src/__tests__/spatial-fast-path.test.ts",
+      "docs/improvements/execution-group-resize-box-2026-10-26.md",
+      "docs/evaluation/group-resize-performance-2026-10-26.json",
+      "docs/evaluation/mobile-group-resize-2026-10-26.png",
+      "docs/evaluation/mobile-group-selection-refined-2026-10-26.png",
+      "docs/improvements/execution-mobile-marquee-2026-10-26.md",
+      "src/lib/spatialMarquee.ts",
+      "src/__tests__/spatial-marquee.test.ts",
+      "src/renderer/FloorPlanRenderer.ts",
+      "docs/evaluation/mobile-resize-before-refinement-2026-10-26.json",
+      "docs/evaluation/mobile-resize-refined-2026-10-26.json",
+      "docs/evaluation/mobile-live-marquee-2026-10-26.png",
+      "docs/improvements/execution-instanced-resize-2026-10-26.md",
+      "src/renderer/spatialInstances.ts",
+      "src/renderer/spatialInstancedGPU.ts",
+      "src/__tests__/spatial-instances.test.ts",
+      "docs/evaluation/instanced-resize-repeats-2026-10-26.json",
+      "docs/evaluation/instanced-resize-final-2026-10-26.json",
+      "src/__tests__/plan-graphic-scale.test.ts",
+      "docs/improvements/execution-mixed-hardware-2026-10-26.md",
+      "src/renderer/fittingPlan.ts",
+      "src/__tests__/fitting-plan.test.ts",
+      "src/__tests__/spatial-mixed-hardware.test.ts",
+      "docs/evaluation/mixed-hardware-resize-repeats-2026-10-26.json",
+      "docs/improvements/execution-glass-hardware-2026-10-26.md",
+      "src/renderer/spatialGlass.ts",
+      "src/__tests__/spatial-glass.test.ts",
+      "docs/improvements/execution-local-hardware-2026-10-26.md",
+      "src/renderer/spatialInstanceUpload.ts",
+      "src/__tests__/spatial-instance-upload.test.ts",
+      "docs/improvements/execution-coordinated-materials-2026-10-26.md",
+      "src/__tests__/drawing-text.test.ts",
+      "docs/improvements/execution-connected-overlays-2026-10-30.md",
+      "src/lib/frameScheduler.ts",
+      "src/__tests__/frame-scheduler.test.ts",
+      "src/components/configurator/SpatialMarkup.tsx",
+      "src/components/configurator/SpatialGPU.tsx"
+    ]
+  },
+  "C006": {
+    "status": "in-progress",
+    "scope": "Collapsed wall visibility and saved camera tools, searchable element selection and dedicated workspace navigation. Complete advanced-settings information architecture remains open. Detailed arrangement controls mount only while expanded; closing them cancels pending position search work.",
+    "evidence": [
+      "src/components/configurator/SpatialPreview.tsx",
+      "tests/browser/luxury-studio.spec.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-arrangement-2026-10-25.md",
+      "tests/browser/arrange-elements.spec.ts"
+    ]
+  },
+  "C007": {
+    "status": "complete",
+    "scope": "Self-contained printable HTML concept presentation for the current measured view, palette, camera and visible storage schedule; explicitly excludes scaled fabrication use.",
+    "evidence": [
+      "src/renderer/SpatialPresentation.ts",
+      "src/__tests__/spatial-presentation.test.ts",
+      "tests/browser/luxury-studio.spec.ts"
+    ]
+  },
+  "C008": {
+    "status": "in-progress",
+    "scope": "Individual editor navigation scrolls and focuses the composition, properties and floor plan; search retains the selected element. Narrow-screen reflow and scoped accessibility checks are covered; broader mobile navigation and device audits remain open. Mobile editing adds a compact safe-area-aware Apply/Cancel bar, shorter stage and persistent workspace navigation; portrait/landscape touch emulation and scoped accessibility pass. Previous/Next controls and selection framing make small compartments reachable without precision tapping. Narrow screens now retain Undo, Redo and Review fit in the sticky workspace navigation, with focused result navigation and a shorter landscape stage. Narrow-screen reference and placement controls use 16 CSS pixel fields and bounded fieldset sizing with existing sticky history and Apply navigation. Back-facing selection framing automatically faces the correct wall before measuring; direct selected-property navigation respects effective fieldset locks. Native zoom taps, stage camera shortcuts and interrupted-pinch recovery are covered without declaring physical-device qualification. Workspace Properties, Floor plan and Fit navigation cancel unfinished touch edits before moving focus; held-gesture handoff regressions retain rollback and history protection. Direct property inspection defers label focus until native release completes, rejects stale targets and selection identities, and allows newer navigation to cancel pending focus. The measured scene card now contains native tap/hold Move/Resize controls with synchronized step selection, locked-state protection, grouped history and cancellation. Landscape coarse-pointer navigation now keeps quick history in one compact row with 44 px targets and a reachable composition stage. Held nudges stop at limits while preserving prior valid steps as one undoable edit.",
+    "evidence": [
+      "src/app/globals.css",
+      "tests/browser/luxury-studio.spec.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "docs/improvements/execution-mobile-2026-10-25.md",
+      "docs/improvements/execution-precision-2026-10-25.md",
+      "docs/improvements/execution-transactions-2026-10-25.md",
+      "docs/improvements/execution-arrangement-2026-10-25.md",
+      "tests/browser/arrange-elements.spec.ts",
+      "docs/improvements/execution-framing-2026-10-26.md",
+      "src/lib/touchViewport.ts",
+      "src/__tests__/touch-viewport.test.ts",
+      "docs/improvements/execution-positioning-2026-10-26.md",
+      "src/lib/elementPositioning.ts",
+      "src/components/configurator/ElementPositionTools.tsx",
+      "src/__tests__/element-positioning.test.ts",
+      "src/__tests__/selected-plan-projection.test.ts",
+      "tests/browser/position-tools.spec.ts",
+      "docs/improvements/execution-dense-mobile-startup-2026-11-03.md"
+    ]
+  },
+  "C009": {
+    "status": "complete",
+    "scope": "Intentional empty 3D view, code-native illustration, explanation and Show all storage recovery without altering geometry.",
+    "evidence": [
+      "src/components/configurator/SpatialPreview.tsx",
+      "tests/browser/luxury-studio.spec.ts"
+    ]
+  },
+  "C010": {
+    "status": "in-progress",
+    "scope": "Consistent alert typography and recoverable camera and presentation errors; full application error-copy review remains open. Individual dimension fields associate invalid-entry text with each input and explain why Apply is unavailable; unfinished values recover on Escape or blur.",
+    "evidence": [
+      "src/app/globals.css",
+      "src/components/configurator/SpatialPreview.tsx",
+      "docs/improvements/execution-precision-2026-10-25.md",
+      "tests/browser/mobile-spatial-editing.spec.ts"
+    ]
+  },
+  "C011": {
+    "status": "complete",
+    "scope": "Opaque material gradients, outward-normal lighting, finish-specific SVG IDs and reflective hardware tones; illustrative lighting rather than physical ray tracing. The individual editor shares neutral, warm and gallery cabinet palettes between accelerated and detailed views; selection is view-only and cancels active gestures.",
+    "evidence": [
+      "src/renderer/SpatialRenderer.ts",
+      "src/__tests__/spatial-studio.test.ts",
+      "tests/browser/luxury-studio.spec.ts",
+      "docs/improvements/execution-instanced-resize-2026-10-26.md",
+      "src/renderer/spatialInstances.ts",
+      "src/renderer/spatialInstancedGPU.ts",
+      "src/__tests__/spatial-instances.test.ts",
+      "docs/evaluation/instanced-resize-repeats-2026-10-26.json"
+    ]
+  },
+  "C012": {
+    "status": "complete",
+    "scope": "Illustrative ground contact shadows follow actual legacy and positioned wall footprints and selected wall/island visibility.",
+    "evidence": [
+      "src/renderer/SpatialRenderer.ts",
+      "src/__tests__/spatial-studio.test.ts",
+      "tests/browser/spatial.spec.ts"
+    ]
+  },
+  "C013": {
+    "status": "complete",
+    "scope": "One queued frame for pointer updates, final-position flushing, reset cancellation, pointer capture release and unmount cleanup.",
+    "evidence": [
+      "src/lib/spatialCamera.ts",
+      "src/__tests__/spatial-camera.test.ts",
+      "tests/browser/spatial.spec.ts"
+    ]
+  },
+  "C014": {
+    "status": "complete",
+    "scope": "280 ms eased shortest-path preset changes, exact final camera state, superseding command cancellation and immediate reduced-motion behavior.",
+    "evidence": [
+      "src/lib/spatialCamera.ts",
+      "src/__tests__/spatial-camera.test.ts",
+      "tests/browser/luxury-studio.spec.ts"
+    ]
+  },
+  "C015": {
+    "status": "complete",
+    "scope": "Measured proportional geometry with horizontal orbit and vertical pointer tilt; accessible elevation range clamps from 10 to 90 degrees.",
+    "evidence": [
+      "src/components/configurator/SpatialPreview.tsx",
+      "src/__tests__/spatial-studio.test.ts",
+      "tests/browser/luxury-studio.spec.ts"
+    ]
+  },
+  "C018": {
+    "status": "in-progress",
+    "scope": "Individual compartments, fronts and mirrors support exact movement and resizing, wall transfer, six measured alignments, lock/unlock, keyboard editing and undo/redo. Search, checked free-space duplication, selection-aware history, zoom and reversible pointer/keyboard pan extend the workspace. Wider touch-device interaction audits remain open. Live feedback occupies a stable scrollable region so selection and warning text cannot shift the stage mid-gesture. Explicit Move/Resize tools resolve overlapping small targets; anchored two-finger navigation, exact thumb nudges, interrupted-edit rollback and gesture cancellation extend the individual editor. Direction constraints, proportional dragging, 60\u2013600 percent selection framing and cross-wall keyboard selection preserve checked geometry. Numeric typing coalesces over 120 ms and one focus session produces one undo step; unfinished/invalid entries block Apply. Camera, Reset, Escape and orientation interruption cannot leave stale gestures active. Same-wall edits preserve compartment order and unchanged neighbour identities; equivalent edits create no revisions. Held thumb nudges repeat exact steps as one undo transaction, with cancellation on pointer loss, Escape, focus loss and orientation change. Label typing is coalesced and grouped per focus session; composition input stays pending until composition ends. Explicit width/height/both size matching preserves position and metadata; chosen-wall placement choices preserve size and update the draft, plan, camera, fit and history. Shared keyboard/nudge stepping avoids decimal drift, respects schema limits and skips unchanged boundary edits. Label entry and copy suffixes preserve complete supplementary characters within schema limits. Optional same-wall batch arrangement supports compartment selection, exact group offsets, six reference alignments, equal clear gaps with fixed outer parts and reference dimension matching. A measured gold elevation previews changes; atomic geometry checks reject locked targets, boundary violations and overlaps before one undoable draft commit. Native mobile controls reduce repeated individual edits; full room, hardware and belongings checks still gate Apply. Direct 3D multi-selection now uses native face taps, desktop modifiers and keyboard membership, a hidden-part list, whole-wall selection, rigid snapped group dragging and whole-group wall transfer. Gold member highlights, a dashed projected outline and multi-element floor-plan projections identify the selection. Keyboard movement, held thumb nudges and framing operate on the group; cancellation restores every member and one-step history retains membership. Physical-device and wider interaction verification remain open. Direct group resizing now scales dimensions, relative positions and gaps from a shared lower-left anchor, with a bronze corner handle, linked proportions, axis constraints, grid rounding, thumb and keyboard sizing, collision review and atomic history. Touch/mouse rectangle selection uses projected face centres, excludes locked parts and stays on one wall; cancelled selections preserve membership. Physical-device and full-frame latency validation remain open. Cached, animation-frame-coalesced marquee feedback now previews replace/add/remove selection, including removal outlines and a result count. Quarter-speed pointer resizing and measured group plan brackets with three drawing finishes extend mobile editing and presentation. Large group resizing now uses exact box instancing when supported, retaining every solid and falling back for unsupported geometry; repeated emulated-phone submission benchmarks cover the eligible 600-solid fixture. Mixed scenes now retain exact general meshes for curved hardware and glass alongside instanced cabinet and hardware boxes; both passes share camera depth. Floor plans show current hardware silhouettes and an enlarged keyboard-scrollable drawing sheet. Transparent rendering now reuses typed storage and skips unchanged viewport uploads; hardware plan silhouettes retain coincident solid counts, and narrow sheets preserve their title and legend.",
+    "evidence": [
+      "src/components/configurator/SpatialElementEditor.tsx",
+      "src/renderer/SpatialRenderer.ts",
+      "tests/browser/spatial-elements.spec.ts",
+      "tests/browser/atelier-editing.spec.ts",
+      "src/lib/spatialActions.ts",
+      "src/__tests__/spatial-actions.test.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "docs/improvements/execution-mobile-2026-10-25.md",
+      "docs/improvements/execution-precision-2026-10-25.md",
+      "src/components/configurator/ElementNumberField.tsx",
+      "src/lib/elementManipulation.ts",
+      "src/lib/touchViewport.ts",
+      "src/__tests__/element-manipulation.test.ts",
+      "src/__tests__/touch-viewport.test.ts",
+      "docs/improvements/execution-transactions-2026-10-25.md",
+      "src/components/configurator/ElementNudgeButton.tsx",
+      "src/components/configurator/ElementLabelField.tsx",
+      "src/lib/spatialElements.ts",
+      "src/__tests__/spatial-elements.test.ts",
+      "docs/improvements/execution-arrangement-2026-10-25.md",
+      "tests/browser/arrange-elements.spec.ts",
+      "src/lib/elementLabel.ts",
+      "src/__tests__/arrange-elements.test.ts",
+      "src/__tests__/element-label.test.ts",
+      "src/lib/elementGroup.ts",
+      "src/components/configurator/ElementGroupTools.tsx",
+      "src/components/configurator/ElementRunPreview.tsx",
+      "src/__tests__/element-group.test.ts",
+      "tests/browser/group-arrangement.spec.ts",
+      "docs/improvements/execution-group-arrangement-2026-10-26.md",
+      "src/lib/spatialGroupDrag.ts",
+      "src/__tests__/spatial-group-drag.test.ts",
+      "tests/browser/direct-group-editing.spec.ts",
+      "docs/improvements/execution-direct-groups-2026-10-26.md",
+      "src/renderer/spatialGPU.ts",
+      "src/components/configurator/useSpatialEditorJob.ts",
+      "src/__tests__/spatial-gpu-viewport.test.ts",
+      "src/__tests__/spatial-fast-path.test.ts",
+      "docs/improvements/execution-group-resize-box-2026-10-26.md",
+      "docs/evaluation/group-resize-performance-2026-10-26.json",
+      "docs/evaluation/mobile-group-resize-2026-10-26.png",
+      "docs/evaluation/mobile-group-selection-refined-2026-10-26.png",
+      "docs/improvements/execution-mobile-marquee-2026-10-26.md",
+      "src/lib/spatialMarquee.ts",
+      "src/__tests__/spatial-marquee.test.ts",
+      "src/renderer/FloorPlanRenderer.ts",
+      "docs/evaluation/mobile-resize-before-refinement-2026-10-26.json",
+      "docs/evaluation/mobile-resize-refined-2026-10-26.json",
+      "docs/evaluation/mobile-live-marquee-2026-10-26.png",
+      "docs/improvements/execution-instanced-resize-2026-10-26.md",
+      "src/renderer/spatialInstances.ts",
+      "src/renderer/spatialInstancedGPU.ts",
+      "src/__tests__/spatial-instances.test.ts",
+      "docs/evaluation/instanced-resize-repeats-2026-10-26.json",
+      "docs/evaluation/instanced-resize-final-2026-10-26.json",
+      "src/__tests__/plan-graphic-scale.test.ts",
+      "docs/improvements/execution-mixed-hardware-2026-10-26.md",
+      "src/renderer/fittingPlan.ts",
+      "src/__tests__/fitting-plan.test.ts",
+      "src/__tests__/spatial-mixed-hardware.test.ts",
+      "docs/evaluation/mixed-hardware-resize-repeats-2026-10-26.json",
+      "docs/improvements/execution-glass-hardware-2026-10-26.md",
+      "src/renderer/spatialGlass.ts",
+      "src/__tests__/spatial-glass.test.ts"
+    ],
+    "gates": {
+      "behavior": "complete",
+      "implementation": "complete",
+      "integration": "complete",
+      "resilience": "complete",
+      "verification": "in-progress"
+    }
+  },
+  "C019": {
+    "status": "in-progress",
+    "scope": "Lightweight illustrative grain on panel surfaces with white finish suppression and continuity across BSP splits; fabrication grain-axis fidelity remains open.",
+    "evidence": [
+      "src/renderer/SpatialRenderer.ts",
+      "src/__tests__/spatial-studio.test.ts"
+    ]
+  },
+  "C021": {
+    "status": "in-progress",
+    "scope": "Back-facing faces and hidden walls are omitted from painting; full view-frustum and occluded-part culling remains open.",
+    "evidence": [
+      "src/renderer/SpatialRenderer.ts",
+      "src/__tests__/spatial-studio.test.ts"
+    ]
+  },
+  "C022": {
+    "status": "complete",
+    "scope": "Camera-independent scene bounds fit the full model and preserve scale across orbit, elevation and wall filters; tested across all seven room families.",
+    "evidence": [
+      "src/renderer/SpatialRenderer.ts",
+      "src/__tests__/spatial-studio.test.ts",
+      "tests/browser/luxury-studio.spec.ts"
+    ]
+  },
+  "C023": {
+    "status": "complete",
+    "scope": "Prepared cabinet geometry, outward normals and BSP surface tree are memoized separately from the camera; cached projection/export parity is checked. Draft face-local paths and per-plane camera matrices are cached with bounded variants; static draft DOM paths survive camera updates.",
+    "evidence": [
+      "src/renderer/SpatialRenderer.ts",
+      "src/renderer/spatialOcclusion.ts",
+      "src/__tests__/spatial-studio.test.ts",
+      "scripts/benchmark-spatial.ts",
+      "src/renderer/spatialDraft.ts",
+      "src/components/configurator/SpatialMarkup.tsx",
+      "src/__tests__/spatial-fast-path.test.ts"
+    ]
+  },
+  "C025": {
+    "status": "complete",
+    "scope": "Interaction uses coordinated flat materials, all visible faces and exact depth buffering; only changed solids are uploaded during individual gestures. Finished vector detail restores after worker preparation. CSS plane matrices retain exact BSP occlusion and static paths during camera movement. CPU rendering passes the existing benchmark; physical-device frame-rate qualification remains open. Large eligible group resizes use complete instanced box geometry with per-face tints, reducing expanded vertex uploads while retaining a general path for irregular geometry and unsupported graphics contexts. Mixed scenes now retain exact general meshes for curved hardware and glass alongside instanced cabinet and hardware boxes; both passes share camera depth. Floor plans show current hardware silhouettes and an enlarged keyboard-scrollable drawing sheet. Transparent rendering now reuses typed storage and skips unchanged viewport uploads; hardware plan silhouettes retain coincident solid counts, and narrow sheets preserve their title and legend. Localized instance edits now upload only the changed Float32 span; unchanged reconstructed instances and glass skip uploads, while broad edits and topology changes retain full-buffer replacement. Instance face buckets now retain storage across scene rebuilds, releasing removed references; mixed and camera-only rendering diagnostics reflect current work. Distant instance changes use up to eight sparse GPU uploads, with full replacement for broad or fragmented changes; reconstructed-buffer parity is regression tested. Retained SVG overlay nodes stay connected during geometry updates, and GPU render requests coalesce to the latest state once per animation frame. Transparent triangle and face-validation loops avoid temporary per-triangle arrays and per-face callbacks. Narrow active resize views can reduce pixel density after slow submissions, bounded at half resolution, and restore full quality for finished views. Emulated submission timing remains variable; this does not establish physical-device frame-rate qualification. Nested SVG handles and measured outline titles update in place; browser checks retain their node identity through resize and undo. Dense narrow/coarse-pointer resizes begin at their bounded interaction density, avoiding intermediate backing-store allocations; finished vector presentation restores after release. Opt-in bounded phase diagnostics distinguish viewport, solid and glass CPU work.",
+    "evidence": [
+      "src/components/configurator/SpatialPreview.tsx",
+      "src/__tests__/spatial-studio.test.ts",
+      "tests/browser/luxury-studio.spec.ts",
+      "src/renderer/spatialOrderCache.ts",
+      "src/__tests__/spatial-order-cache.test.ts",
+      "src/renderer/spatialDraft.ts",
+      "src/renderer/spatialGPU.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-instanced-resize-2026-10-26.md",
+      "src/renderer/spatialInstances.ts",
+      "src/renderer/spatialInstancedGPU.ts",
+      "src/__tests__/spatial-instances.test.ts",
+      "docs/evaluation/instanced-resize-repeats-2026-10-26.json",
+      "docs/evaluation/instanced-resize-final-2026-10-26.json",
+      "src/__tests__/plan-graphic-scale.test.ts",
+      "docs/improvements/execution-mixed-hardware-2026-10-26.md",
+      "src/renderer/fittingPlan.ts",
+      "src/__tests__/fitting-plan.test.ts",
+      "src/__tests__/spatial-mixed-hardware.test.ts",
+      "docs/evaluation/mixed-hardware-resize-repeats-2026-10-26.json",
+      "docs/improvements/execution-glass-hardware-2026-10-26.md",
+      "src/renderer/spatialGlass.ts",
+      "src/__tests__/spatial-glass.test.ts",
+      "docs/improvements/execution-local-hardware-2026-10-26.md",
+      "src/renderer/spatialInstanceUpload.ts",
+      "src/__tests__/spatial-instance-upload.test.ts",
+      "tests/browser/direct-group-editing.spec.ts",
+      "docs/improvements/execution-coordinated-materials-2026-10-26.md",
+      "src/__tests__/drawing-text.test.ts",
+      "docs/improvements/execution-sparse-hardware-2026-10-26.md",
+      "src/__tests__/spatial-gpu-viewport.test.ts",
+      "tests/browser/room-shell-preview.spec.ts",
+      "tests/browser/obstacle-preview.spec.ts",
+      "docs/improvements/execution-connected-overlays-2026-10-30.md",
+      "src/lib/frameScheduler.ts",
+      "src/__tests__/frame-scheduler.test.ts",
+      "src/components/configurator/SpatialMarkup.tsx",
+      "src/components/configurator/SpatialGPU.tsx",
+      "src/lib/interactionResolution.ts",
+      "src/__tests__/interaction-resolution.test.ts",
+      "docs/improvements/execution-library-and-svg-retention-2026-11-03.md",
+      "docs/improvements/execution-dense-mobile-startup-2026-11-03.md"
+    ]
+  },
+  "C026": {
+    "status": "in-progress",
+    "gates": {
+      "behavior": "complete",
+      "implementation": "complete",
+      "integration": "complete",
+      "resilience": "complete",
+      "verification": "in-progress"
+    },
+    "scope": "Unchanged seven-fixture 16 ms CPU SVG budget passes at p95 1.27\u20132.43 ms in the isolated closing run. Bounded local GPU submission diagnostics measure all sampled drag frames; 100 elements / 600 solids are exercised with checked worker review. First preparation and broad physical-device, browser paint and display-frame qualification remain open. Phone-sized Chromium touch emulation also exercises 100 compartments / 600 solids under the same 16 ms warm CPU submission budget; physical-device and end-to-end frame qualification remain open. Supported GPU draws now use ResizeObserver dimensions without synchronous layout reads and reuse unchanged part radial bounds. Changed geometry, centre changes and transparent geometry retain conservative depth; fallback remains measured. New unit proofs and unchanged 100-compartment CPU gates cover this path. Repeated resize benchmark reports retain independent runs rather than reporting only one passing sample set; submission diagnostics explicitly exclude end-to-end latency. Dense-scene idle preparation now primes the explicit resize tool with the same hybrid buffers and raster density as the gesture. First submission is tracked and gated independently; physical-device qualification remains open. Resize startup preserves scene identity and reuses prepared geometry; position-only glass buffers cut transparent upload bytes by 57.1 percent. Isolated portrait/landscape CPU gates pass, while long-session timing and physical-device qualification remain open. Placement suggestions now run independently of finished drawing publication with stale-search cancellation and incremental compatible fallback; duplicate initial/no-op reviews and repeated hybrid bounds scans are removed. Unsplit studio faces avoid SVG use shadow trees; exact ordered paint equivalence is checked against the retained renderer. Residual p95 spikes remain under investigation; no physical-device qualification is claimed. Optional vertex-array bindings retain instanced attribute setup; finished geometry is cached independently from selection overlays and retained DOM is suspended during GPU gestures. Enlarged sheets mount on demand and retain pan state. See the 4 November checkpoint for bounded tests and performance limits. Ordered face-run packing avoids repeated face buckets while preserving irregular hardware. Pending Auto/Resize previews use instancing. Keyboard Event Timing and portrait/landscape measurements distinguish submission budgets from remaining end-to-end latency.",
+    "evidence": [
+      "scripts/benchmark-spatial.ts",
+      "src/lib/frameMetrics.ts",
+      "src/__tests__/frame-metrics.test.ts",
+      "src/renderer/spatialGPU.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/evaluation/spatial-svg-performance-2026-10-25.json",
+      "docs/evaluation/spatial-editor-performance-2026-10-25.json",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "docs/improvements/execution-mobile-2026-10-25.md",
+      "docs/evaluation/mobile-spatial-performance-2026-10-25.json",
+      "docs/evaluation/spatial-editor-performance-mobile-cycle-2026-10-25.json",
+      "src/__tests__/spatial-gpu-viewport.test.ts",
+      "src/components/configurator/SpatialGPU.tsx",
+      "docs/improvements/execution-positioning-2026-10-26.md",
+      "docs/improvements/execution-instanced-resize-2026-10-26.md",
+      "src/renderer/spatialInstances.ts",
+      "src/renderer/spatialInstancedGPU.ts",
+      "src/__tests__/spatial-instances.test.ts",
+      "docs/evaluation/instanced-resize-repeats-2026-10-26.json",
+      "docs/evaluation/instanced-resize-final-2026-10-26.json",
+      "src/__tests__/plan-graphic-scale.test.ts",
+      "src/lib/idleWork.ts",
+      "src/__tests__/idle-work.test.ts",
+      "docs/improvements/execution-first-drag-survey-2026-11-03.md",
+      "docs/improvements/execution-glass-positions-2026-11-03.md",
+      "docs/evaluation/glass-positions-portrait-2026-11-03.json",
+      "docs/evaluation/glass-positions-landscape-2026-11-03.json",
+      "src/renderer/spatialGlass.ts",
+      "src/__tests__/glass-materials.test.ts",
+      "src/components/configurator/usePlacementSuggestions.ts",
+      "src/workers/placementSearch.worker.ts",
+      "scripts/benchmark-direct-surfaces.ts",
+      "docs/improvements/execution-background-placement-2026-11-03.md",
+      "docs/improvements/execution-retained-rendering-2026-11-04.md",
+      "src/__tests__/spatial-vertex-arrays.test.ts",
+      "src/__tests__/drawing-viewport.test.ts",
+      "scripts/benchmark-studio-selection.ts",
+      "docs/improvements/execution-interaction-qualification-2026-11-11.md",
+      "docs/improvements/execution-ordered-packing-2026-11-12.md",
+      "scripts/benchmark-instance-packing.ts",
+      "tests/browser/interaction-profile.ts"
+    ]
+  },
+  "C029": {
+    "status": "complete",
+    "scope": "One explicitly saved device camera, zoom, labels and lighting preference; bounded parsing, malformed data recovery, restore and removal; excludes project geometry and wall visibility. Saving during an active transition records the requested destination; queued pointer state and cancellation are covered by camera regression tests.",
+    "evidence": [
+      "src/lib/spatialView.ts",
+      "src/__tests__/spatial-view.test.ts",
+      "tests/browser/luxury-studio.spec.ts",
+      "src/lib/spatialCamera.ts",
+      "src/__tests__/spatial-camera.test.ts"
+    ]
+  },
+  "C155": {
+    "status": "complete",
+    "scope": "Reduced motion immediately commits 3D presets without intermediate animation, with native camera alternatives and full detail restored.",
+    "evidence": [
+      "src/lib/spatialCamera.ts",
+      "src/__tests__/spatial-camera.test.ts",
+      "tests/browser/luxury-studio.spec.ts"
+    ]
+  },
+  "C063": {
+    "status": "in-progress",
+    "scope": "Three physically distinct same-space arrangements are checked and compared against belongings; duplicate geometry is rejected and manual canvas replacements require explicit selection. Diversity across all room topologies and adversarial fixtures remains open.",
+    "evidence": [
+      "src/lib/sameSpaceDesigns.ts",
+      "src/__tests__/same-space-designs.test.ts",
+      "tests/browser/same-space-designs.spec.ts"
+    ]
+  },
+  "C067": {
+    "status": "in-progress",
+    "scope": "Bounded selected-element repairs rank nearby coordinates before 30-per-axis and 24-full-review limits. Explicit chosen-wall search filters the target before the bounds, preserves size, excludes unchanged positions and offers up to three fully checked choices with shortage scores. Worker queries are cancellable, source/revision guarded and disposed on close, edit, target change or unmount; worker absence/failure has bounded compatibility checks and stalled workers recover by timeout without main-thread retry. Choosing a position is undoable and updates plan, 3D and fit before final guarded Apply. This scope excludes multi-element/global repair and global optimality; broader adversarial and device verification remains open. Manual precision positioning preserves identity and metadata, including cross-wall restoration to opening geometry. Schema-invalid actions are unavailable; complete placement/hardware review and final Apply still gate all draft transforms.",
+    "evidence": [
+      "src/lib/spatialEditing.ts",
+      "src/lib/boundedSearch.ts",
+      "src/__tests__/spatial-editing.test.ts",
+      "src/__tests__/bounded-search.test.ts",
+      "tests/browser/spatial-elements.spec.ts",
+      "src/components/configurator/ElementArrangeTools.tsx",
+      "src/workers/elementPlacement.worker.ts",
+      "src/__tests__/arrange-elements.test.ts",
+      "tests/browser/arrange-elements.spec.ts",
+      "docs/improvements/execution-arrangement-2026-10-25.md",
+      "docs/improvements/execution-positioning-2026-10-26.md",
+      "src/lib/elementPositioning.ts",
+      "src/components/configurator/ElementPositionTools.tsx",
+      "src/__tests__/element-positioning.test.ts",
+      "src/__tests__/selected-plan-projection.test.ts",
+      "tests/browser/position-tools.spec.ts"
+    ],
+    "gates": {
+      "behavior": "complete",
+      "implementation": "complete",
+      "integration": "complete",
+      "resilience": "complete",
+      "verification": "in-progress"
+    }
+  },
+  "C068": {
+    "status": "in-progress",
+    "scope": "Individual edits preserve locks, stable IDs and labels across walls; source revision guards prevent applying stale drafts and organizer changes require review. All optimizer and import paths still need a unified protected-edit audit. Arrangement proposals retain source references and revision guards. Editing invalidates offered positions even after undo; cancelled, closed and superseded worker replies cannot apply old geometry.",
+    "evidence": [
+      "src/lib/spatialElements.ts",
+      "src/components/configurator/SpatialElementEditor.tsx",
+      "src/__tests__/spatial-elements.test.ts",
+      "docs/improvements/execution-arrangement-2026-10-25.md",
+      "tests/browser/arrange-elements.spec.ts"
+    ]
+  },
+  "C016": {
+    "status": "complete",
+    "scope": "Measured horizontal cutaway with closed cut surfaces, stable framing and coordinated SVG, presentation and axonometric exports. Saved design geometry remains unchanged. Seven closet-family fixtures, invalid/boundary cuts, production interactions and scoped accessibility checks pass. Arbitrary angled sections are excluded; broader browser-paint and device qualification remains tracked in C026.",
+    "evidence": [
+      "src/renderer/spatialSection.ts",
+      "src/renderer/SpatialRenderer.ts",
+      "src/components/configurator/SpatialPreview.tsx",
+      "src/__tests__/spatial-section.test.ts",
+      "tests/browser/atelier-editing.spec.ts"
+    ]
+  },
+  "C017": {
+    "status": "complete",
+    "scope": "Concept component separation up to 12 in preserves each solid dimension and keeps mechanisms together, including rotated walls. Native reversible controls and coordinated exports are verified across seven room families, invalid inputs and production interactions. Plans, elevations and saved designs retain assembled geometry. Fabrication assembly sequences are excluded; broader browser-paint and device qualification remains open in C026.",
+    "evidence": [
+      "src/renderer/spatialAssembly.ts",
+      "src/renderer/SpatialRenderer.ts",
+      "src/components/configurator/SpatialPreview.tsx",
+      "src/__tests__/spatial-assembly.test.ts",
+      "tests/browser/atelier-editing.spec.ts"
+    ]
+  },
+  "C154": {
+    "status": "in-progress",
+    "scope": "Selected-element resize markers have a transparent non-scaling 24 px stroke target. Individual workspace controls use 44 px targets and support keyboard navigation and pan; broader touch-device auditing remains open. Mobile tool, nudge and Apply/Cancel targets retain 44 px minimum height; selected faces can be manipulated through explicit tools rather than precision corner targeting. Selection framing magnifies small compartments up to 600 percent and Previous/Next buttons avoid precise face targeting; physical-device qualification remains open. Mobile history and fit actions retain 44 px targets; exact nudge controls support native tap and press-and-hold with grouped history and interruption recovery.",
+    "evidence": [
+      "src/app/globals.css",
+      "src/renderer/SpatialRenderer.ts",
+      "src/__tests__/spatial-elements.test.ts",
+      "tests/browser/atelier-editing.spec.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "docs/improvements/execution-mobile-2026-10-25.md",
+      "docs/improvements/execution-precision-2026-10-25.md",
+      "docs/improvements/execution-transactions-2026-10-25.md"
+    ]
+  },
+  "C024": {
+    "status": "in-progress",
+    "gates": {
+      "behavior": "complete",
+      "implementation": "complete",
+      "integration": "complete",
+      "resilience": "complete",
+      "verification": "in-progress"
+    },
+    "scope": "Worker-assisted individual editing pipeline prepares reviewed layout and exact BSP scene off the main thread; native depth-buffered projection presents every solid during gestures. Latest-only coalescing, source guards, disposal, worker failure and graphics-context recovery are exercised. Broader browser and physical-device qualification remains open. Supported GPU draws now use ResizeObserver dimensions without synchronous layout reads and reuse unchanged part radial bounds. Changed geometry, centre changes and transparent geometry retain conservative depth; fallback remains measured. New unit proofs and unchanged 100-compartment CPU gates cover this path.",
+    "evidence": [
+      "src/workers/spatialEditor.worker.ts",
+      "src/components/configurator/useSpatialEditorJob.ts",
+      "src/components/configurator/SpatialGPU.tsx",
+      "src/renderer/spatialGPU.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-linked-sizing-2026-10-26.md",
+      "src/lib/spatialActions.ts",
+      "tests/browser/arrange-elements.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "src/__tests__/spatial-gpu-viewport.test.ts",
+      "docs/improvements/execution-positioning-2026-10-26.md"
+    ]
+  },
+  "C030": {
+    "status": "in-progress",
+    "gates": {
+      "behavior": "complete",
+      "implementation": "complete",
+      "integration": "complete",
+      "resilience": "complete",
+      "verification": "in-progress"
+    },
+    "scope": "Individual editing allows one running job and one replaceable pending request. Stale results cannot commit, closing terminates workers, runtime failure and a watchdog recover to checked compatibility rendering. Pure queue tests and browser recovery paths pass; full application long-task/device coverage remains open.",
+    "evidence": [
+      "src/lib/latestQueue.ts",
+      "src/__tests__/latest-queue.test.ts",
+      "src/components/configurator/useSpatialEditorJob.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-linked-sizing-2026-10-26.md",
+      "src/lib/spatialActions.ts",
+      "tests/browser/arrange-elements.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts"
+    ]
+  },
+  "C028": {
+    "status": "complete",
+    "scope": "Individual-editor GPU submissions pause when inactive, offscreen or in a hidden document, and resume with the latest scene. Native resize/intersection observers and visibility events coordinate rendering; missing or failed observers conservatively retain active rendering and window-resize handling. Production touch checks verify zero hidden/offscreen submissions, resumed live edits and fallback without runtime errors. This scope excludes worker validation, SVG/React work and physical-device power or display-FPS claims.",
+    "evidence": [
+      "src/components/configurator/SpatialGPU.tsx",
+      "src/lib/observeElementResize.ts",
+      "src/components/configurator/DrawingCanvas.tsx",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "tests/browser/large-spatial-editing.spec.ts",
+      "docs/improvements/execution-mobile-2026-10-25.md",
+      "docs/improvements/execution-linked-sizing-2026-10-26.md",
+      "src/lib/spatialActions.ts",
+      "tests/browser/arrange-elements.spec.ts"
+    ]
+  },
+  "C151": {
+    "status": "in-progress",
+    "gates": {
+      "behavior": "complete",
+      "implementation": "complete",
+      "integration": "complete",
+      "resilience": "complete",
+      "verification": "in-progress"
+    },
+    "scope": "Individual-editor keyboard navigation reaches compartments and resize handles, including independent fronts and locked elements, across walls. Page Up/Down and Home/End select and wrap; navigating to a culled wall faces it before focusing the actual SVG control. Arrows move/resize with Shift precision, selection-aware undo/redo restores focus, and Escape rolls back active gestures. Numeric fields retain native keyboard entry. Checked Apply, wall selection, floor-plan navigation and focus restoration remain available. Broader application and assistive-technology qualification remains open; this does not establish full-product keyboard conformance. Same-wall edits now preserve traversal order. Keyboard nudge activation remains a single step and Escape rolls back an active held nudge. Space selects without scrolling. Stage-focused arrows follow the selected Move/Resize tool; locked arrows explain the lock without native scrolling. Keyboard and held nudges share finite checks and schema bounds.",
+    "evidence": [
+      "src/components/configurator/SpatialElementEditor.tsx",
+      "src/components/configurator/SpatialMarkup.tsx",
+      "tests/browser/atelier-editing.spec.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "tests/browser/spatial-elements.spec.ts",
+      "docs/improvements/execution-precision-2026-10-25.md",
+      "docs/improvements/execution-transactions-2026-10-25.md",
+      "docs/improvements/execution-arrangement-2026-10-25.md",
+      "tests/browser/arrange-elements.spec.ts"
+    ]
+  },
+  "C152": {
+    "status": "in-progress",
+    "gates": {
+      "behavior": "complete",
+      "implementation": "complete",
+      "integration": "complete",
+      "resilience": "complete",
+      "verification": "in-progress"
+    },
+    "scope": "Selected movement and resize controls in the individual 3D editor reference a shared escaped measured description. It identifies the wall, part/layer, dimensions, position, distances to the wall envelope and lock state; outside geometry is explained as an extension rather than negative free space. The same description appears in an expandable inspector card. Malformed numeric values recover without invalid numeric output. Live feedback pauses automatic announcements during active geometry transactions. Pure and production accessible-description checks cover these paths; broader room summaries, application coverage and assistive-technology qualification remain open. Wall-envelope distances do not approve hardware or installation clearances.",
+    "evidence": [
+      "src/lib/elementDescription.ts",
+      "src/renderer/SpatialRenderer.ts",
+      "src/components/configurator/SpatialElementEditor.tsx",
+      "src/__tests__/element-description.test.ts",
+      "tests/browser/mobile-spatial-editing.spec.ts",
+      "docs/improvements/execution-transactions-2026-10-25.md"
+    ]
+  }
+}

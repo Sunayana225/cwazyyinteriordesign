@@ -29,36 +29,27 @@ export default function Navbar() {
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
   const isHome = pathname === '/';
+  const solid = scrolled || !isHome;
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled || !isHome
-          ? 'bg-white/95 backdrop-blur-sm shadow-sm border-b border-cream-200'
-          : 'bg-transparent'
+      className={`atelier-navigation fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+        solid ? 'bg-[#0c0a09]/90 backdrop-blur-md border-b border-[rgba(168,162,158,0.1)]' : 'bg-transparent border-b border-transparent'
       }`}
     >
-      <nav className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <nav className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
         {/* Wordmark */}
-        <Link href="/" className="group flex items-center gap-2">
-          <span
-            className={`font-serif text-2xl font-bold tracking-tight transition-colors ${
-              scrolled || !isHome ? 'text-charcoal-600' : 'text-charcoal-600'
-            }`}
-          >
+        <Link href="/" className="group flex items-baseline gap-3">
+          <span className="font-serif text-[1.75rem] font-light tracking-[-0.02em] text-[#fafaf9]">
             Alvéo
           </span>
-          <span
-            className={`text-xs font-light tracking-widest uppercase transition-colors hidden sm:block ${
-              scrolled || !isHome ? 'text-taupe-400' : 'text-taupe-500'
-            }`}
-          >
-            Carved for you.
+          <span className="text-[10px] font-medium tracking-[0.28em] uppercase text-[#a8a29e] hidden sm:block">
+            The Atelier
           </span>
         </Link>
 
         {/* Desktop links */}
-        <ul className="hidden md:flex items-center gap-8">
+        <ul className="hidden md:flex items-center gap-10">
           {navLinks.map(({ href, label }) => {
             const active = pathname === href;
             return (
@@ -66,17 +57,17 @@ export default function Navbar() {
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative text-sm font-medium tracking-wide transition-colors ${
+                  className={`relative text-[11px] font-medium uppercase tracking-[0.22em] transition-colors duration-300 ${
                     active
-                      ? 'text-charcoal-600'
-                      : 'text-charcoal-400 hover:text-charcoal-600'
+                      ? 'text-[#fafaf9]'
+                      : 'text-[#a8a29e] hover:text-[#c9a87c]'
                   }`}
                 >
                   {label}
                   {active && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute -bottom-1 left-0 right-0 h-0.5 bg-taupe-400 rounded-full"
+                      className="absolute -bottom-2 left-0 right-0 h-px bg-[#c9a87c]"
                     />
                   )}
                 </Link>
@@ -88,7 +79,7 @@ export default function Navbar() {
         {/* Desktop CTA */}
         <Link
           href="/configure"
-          className="hidden md:inline-flex items-center gap-2 bg-charcoal-600 text-white text-sm font-medium px-5 py-2.5 rounded-lg hover:bg-charcoal-500 transition-colors"
+          className="hidden md:inline-flex items-center bg-[#c9a87c] text-[#0c0a09] text-[11px] font-medium uppercase tracking-[0.18em] px-6 py-3 hover:bg-[#d4b896] transition-all duration-300"
         >
           Start Designing
         </Link>
@@ -97,7 +88,7 @@ export default function Navbar() {
         <button
           aria-label="Toggle menu" aria-expanded={mobileOpen} aria-controls="mobile-navigation"
           onClick={() => setMobileOpen((v) => !v)}
-          className="md:hidden p-2 rounded-md text-charcoal-500 hover:bg-cream-100 transition-colors"
+          className="md:hidden p-2 text-[#fafaf9] hover:bg-[rgba(168,162,158,0.1)] transition-colors"
         >
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
@@ -110,17 +101,17 @@ export default function Navbar() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            id="mobile-navigation" onKeyDown={e => { if (e.key === 'Escape') { setMobileOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="mobile-navigation"]')?.focus(); } }} className="md:hidden bg-white border-b border-cream-200 px-6 pb-6 pt-2 space-y-1"
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            id="mobile-navigation" onKeyDown={e => { if (e.key === 'Escape') { setMobileOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="mobile-navigation"]')?.focus(); } }} className="md:hidden bg-[#0c0a09]/95 backdrop-blur-md border-b border-[rgba(168,162,158,0.1)] px-6 pb-6 pt-1"
           >
             {navLinks.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
-                className={`block py-3 text-base font-medium border-b border-cream-100 last:border-0 transition-colors ${
+                className={`block py-4 text-sm font-medium uppercase tracking-[0.18em] border-b border-[rgba(168,162,158,0.1)] last:border-0 transition-colors duration-300 ${
                   pathname === href
-                    ? 'text-charcoal-600'
-                    : 'text-charcoal-400 hover:text-charcoal-600'
+                    ? 'text-[#fafaf9]'
+                    : 'text-[#a8a29e] hover:text-[#c9a87c]'
                 }`}
               >
                 {label}
@@ -128,7 +119,7 @@ export default function Navbar() {
             ))}
             <Link
               href="/configure"
-              className="block mt-4 text-center bg-charcoal-600 text-white text-sm font-medium px-5 py-3 rounded-lg hover:bg-charcoal-500 transition-colors"
+              className="block mt-5 text-center bg-[#c9a87c] text-[#0c0a09] text-[11px] font-medium uppercase tracking-[0.18em] px-5 py-4 hover:bg-[#d4b896] transition-all duration-300"
             >
               Start Designing
             </Link>

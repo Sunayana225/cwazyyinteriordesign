@@ -6,7 +6,7 @@ import {combinedInventory,EMPTY_INVENTORY,INVENTORY_KEYS,inventoryLabel,inventor
  * a person or a season without explicit ownership of the generated components. */
 export function householdDemand(config:Partial<ClosetConfiguration>){
   const profiles=config.inventoryPlanning?.members??[];
-  const demand=(inventory:Inventory)=>capacityReport({...inventory,planning:config.planning},[]).map(({label,required,unit})=>({label,required,unit}));
+  const demand=(inventory:Inventory)=>capacityReport({...inventory,planning:config.planning,includeCustom:false},[]).map(({label,required,unit})=>({label,required,unit}));
   const current:Inventory={wardrobe:config.wardrobe??EMPTY_INVENTORY.wardrobe,shoes:config.shoes??EMPTY_INVENTORY.shoes};
   const combined=combinedInventory(profiles),entered=demand(current),reserved=demand(reserveInventory(current,config.inventoryPlanning?.reserve));
   const members=profiles.map(p=>({id:p.id,name:p.name||'Unnamed profile',season:p.season,rows:demand(p.inventory)}));

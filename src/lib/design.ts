@@ -4,6 +4,7 @@ import { MEASUREMENT_MINIMUMS } from './measurementPolicy';
 import { hangerSpacing, SHOE_WIDTH_DEFAULTS, shoeLengths, bagDimensions } from './fitMeasurements';
 import type { PlanningOptions } from '@/types/closet';
 import {measuredTies,tieTrayCapacity} from './tieStorage';
+import {customStorageRows} from './customStorage';
 
 /** Floors are what the generator can still draw something sensible for, not a
  * recommendation. Small spaces are real closets — a 24 in linen press, a 60 in
@@ -37,9 +38,10 @@ export const FOLDED_PER_DRAWER = { tShirts: 10, sweaters: 5, jeans: 6, underwear
  * This is an approximate packing volume, not proof that a specific folded item fits. */
 export const FOLDED_REFERENCE = { width:20, depth:18, height:9, edgeClearance:.25, bottomAllowance:1 } as const;
 const finitePositive=(n:number)=>Number.isFinite(n)&&n>0?n:0;
-export function foldedDrawerCapacity(drawer:Pick<DrawerConfig,'width'|'depth'|'height'>):number {
+export function foldedDrawerCapacity(drawer:Pick<DrawerConfig,'width'|'depth'|'height'|'sideThickness'|'fitError'>):number {
   const usable=(n:number,loss:number)=>Math.max(0,finitePositive(n)-loss);
-  const volume=usable(drawer.width,2*FOLDED_REFERENCE.edgeClearance)*usable(drawer.depth,2*FOLDED_REFERENCE.edgeClearance)*usable(drawer.height,FOLDED_REFERENCE.bottomAllowance);
+  const edge=Math.max(FOLDED_REFERENCE.edgeClearance,drawer.sideThickness??0);
+  const volume=usable(drawer.width,2*edge+(drawer.fitError??0))*usable(drawer.depth,2*edge+(drawer.fitError??0))*usable(drawer.height,FOLDED_REFERENCE.bottomAllowance+(drawer.fitError??0));
   const reference=(FOLDED_REFERENCE.width-2*FOLDED_REFERENCE.edgeClearance)*(FOLDED_REFERENCE.depth-2*FOLDED_REFERENCE.edgeClearance)*(FOLDED_REFERENCE.height-FOLDED_REFERENCE.bottomAllowance);
   return Number.isFinite(volume)?volume/reference:0;
 }
@@ -113,22 +115,23 @@ export function hangingDemand(w: WardrobeItems, planning?:PlanningOptions) {
 export function foldedDemand(w: WardrobeItems) {
   return Object.entries(FOLDED_PER_DRAWER).reduce((n, [key, count]) => n + w[key as keyof typeof FOLDED_PER_DRAWER] / count, 0);
 }
-export interface CapacityRow { label: string; required: number; available: number; unit: string; }
-export function capacityReport(c: Pick<ClosetConfiguration, 'wardrobe' | 'shoes' | 'planning'>, walls: Pick<ClosetWall, 'zones'>[]): CapacityRow[] {
+export interface CapacityRow { mustFit?:boolean; itemId?:string;category?:import('@/types/closet').UserPreferences['priorityItems'][number];label: string; required: number; available: number; unit: string; }
+export function capacityReport(c: Pick<ClosetConfiguration, 'wardrobe' | 'shoes' | 'planning'>&{includeCustom?:boolean}, walls: Pick<ClosetWall, 'zones'>[]): CapacityRow[] {
   const zones = walls.flatMap(w => w.zones);
   const demand = hangingDemand(c.wardrobe,c.planning);
-  const rodCapacity = (long: boolean) => zones.filter(z => (z.type === 'long-hang') === long).flatMap(z => z.rods ?? []).reduce((n,r) => n + finitePositive(r.length), 0);
+  const rodCapacity = (long: boolean) => zones.filter(z => (z.type === 'long-hang') === long).flatMap(z => z.rods ?? []).filter(r=>!r.storageItemId).reduce((n,r) => n + finitePositive(r.length), 0);
   const drawers = zones.flatMap(z => z.drawers ?? []);
   const shelves = zones.flatMap(z => z.shelves ?? []);
-  const lengths=shoeLengths(c.planning);
+  const lengths=shoeLengths(c.planning),bag=bagDimensions(c.planning);
   return [
     { label: 'Long hanging', required: demand.long, available: rodCapacity(true), unit: 'inches of rod' },
     { label: 'Short hanging (suits count twice)', required: demand.short, available: rodCapacity(false), unit: 'inches of rod' },
     { label: 'Folded storage', required: foldedDemand(c.wardrobe), available: drawers.filter(d => d.purpose === 'folded').reduce((n,d) => n + foldedDrawerCapacity(d), 0), unit: 'standard drawer equivalents' },
     ...Object.keys(SHOE_SPACING).map(key => ({ label: key, required: c.shoes[key as keyof typeof SHOE_SPACING], available: shelves.filter(s => s.purpose === key&&Number.isFinite(s.depth)&&s.depth>=lengths[key as keyof typeof SHOE_SPACING]).reduce((n,s) => n+Math.floor(finitePositive(s.count)),0), unit: 'pairs' })),
-    { label: 'Bags', required: c.wardrobe.bags, available: shelves.filter(s => s.purpose === 'bags'&&s.spacing>=bagDimensions(c.planning).height).reduce((n,s) => n+Math.floor(finitePositive(s.count)),0), unit: 'bags' },
+    { label: 'Bags', required: c.wardrobe.bags, available: shelves.filter(s => s.purpose === 'bags'&&s.spacing>=bag.height&&s.depth>=bag.depth).reduce((n,s) => n+Math.floor(finitePositive(s.count)),0), unit: 'bags' },
     { label: 'Belts', required: c.wardrobe.belts, available: shelves.filter(s => s.purpose === 'belts').reduce((n,s) => n+Math.floor(finitePositive(s.count)),0), unit: 'belts' },
     ...(measuredTies(c.planning)?[{label:'Ties',required:c.wardrobe.ties,available:drawers.filter(d=>d.purpose==='ties').reduce((n,d)=>n+tieTrayCapacity(d,c.planning),0),unit:'folded ties'}]:[]),
+    ...(c.includeCustom===false?[]:customStorageRows(c.planning?.storageItems,zones,c.planning)),
   ];
 }
 export function escapeHTML(value: unknown): string {

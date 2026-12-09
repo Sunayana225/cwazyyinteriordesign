@@ -3,7 +3,6 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ClosetConfiguration, ClosetLayout, ClosetWall, ZoneOverrides, DrawerPosition, LayoutWarning, SavedDesign } from '@/types/closet';
-import { ClosetLayoutEngine } from '@/engine/ClosetLayoutEngine';
 import { ClosetSVGRenderer } from '@/renderer/ClosetSVGRenderer';
 import { usePreviewExport } from './usePreviewExport';
 
@@ -14,18 +13,23 @@ import type { CanvasView } from './DrawingCanvas';
 import { PlanningControls } from './PlanningControls';
 import { InventoryPlanning } from './InventoryPlanning';
 import { LayoutInsights } from './LayoutInsights';
-import { OrphanOrganizers } from './OrphanOrganizers';
+
 import { layoutInputKey, LatestJob } from '@/lib/preview';
-import { StyleCustomizer } from './StyleCustomizer';
+const StyleCustomizer=dynamic(()=>import('./StyleCustomizer').then(module=>module.StyleCustomizer),{loading:()=> <p role="status">Opening style settings...</p>});
 import { StudioGuide, type StudioTool } from './StudioGuide';
-import { SpatialPreview } from './SpatialPreview';
+const SpatialPreview=dynamic(()=>import('./SpatialPreview').then(module=>module.SpatialPreview),{loading:()=> <p role="status">Opening 3D room view...</p>});
 import dynamic from 'next/dynamic';
 import { drawerTargets, resolveOrganizers } from '@/lib/drawers';
 import { storageFit, unassessedStorage } from '@/lib/storageFit';
 import { wallElevation } from '@/lib/wallElevation';
+import {coordinatedCupboardMotion} from '@/lib/fittingMotion';
 import type { DrawerInterior } from '@/lib/drawers';
 
+const OrphanOrganizers=dynamic(()=>import('./OrphanOrganizers').then(module=>module.OrphanOrganizers));
+const SameSpaceDesigns=dynamic(()=>import('./SameSpaceDesigns'));
+const SpatialElementEditor=dynamic(()=>import('./SpatialElementEditor'));
 const EMPTY_OVERRIDES: ZoneOverrides = {};
+const spatialRevision=(config:Partial<ClosetConfiguration>)=>JSON.stringify([layoutInputKey(config,config.zoneOverrides??EMPTY_OVERRIDES),config.drawerInteriors]);
 const DrawerDesigner = dynamic(()=>import('./DrawerDesigner').then(module=>module.DrawerDesigner),{
   loading:()=> <p role="status">Opening drawer editor…</p>,
 });
@@ -35,6 +39,7 @@ const SavedDesignDialog = dynamic(() => import('./SavedDesignDialog').then(modul
 const LayoutCanvas = dynamic(() => import('./LayoutCanvas').then(module => module.LayoutCanvas), {
   loading: () => <p role="status">Opening wall editor…</p>,
 });
+const FreeDesignCanvas=dynamic(()=>import('./FreeDesignCanvas').then(m=>m.FreeDesignCanvas),{loading:()=> <p role="status">Opening free design canvas…</p>});
 const FloorPlanCanvas=dynamic(()=>import('./FloorPlanCanvas'),{loading:()=> <p role="status">Loading floor plan…</p>});
 const WorkspaceReview = dynamic(() => import('./WorkspaceReview').then(module => module.WorkspaceReview), {
   loading: () => <p role="status">Opening room review…</p>,
@@ -82,7 +87,21 @@ export function LivePreview({ config, savedDesigns, onSaveDesign, onRemoveSavedD
   useEffect(()=>{try{const p=JSON.parse(localStorage.getItem('alveo-drawing-preferences')??'{}');if(typeof p.dimensions==='boolean')setShowDimensions(p.dimensions);if(typeof p.labels==='boolean')setShowLabels(p.labels);if(typeof p.highContrast==='boolean')setHighContrast(p.highContrast);}catch{}setPreferencesReady(true);},[]);
   useEffect(()=>{if(preferencesReady)try{localStorage.setItem('alveo-drawing-preferences',JSON.stringify({dimensions:showDimensions,labels:showLabels,highContrast}));}catch{}},[showDimensions,showLabels,highContrast,preferencesReady]);
   const [showSpatial,setShowSpatial]=useState(false);
+  const [showElementEditor,setShowElementEditor]=useState(false);
+  const latestSpatialConfig=useRef(config);latestSpatialConfig.current=config;
+  const [spatialUndo,setSpatialUndo]=useState<{before:Partial<ClosetConfiguration>;after:string}|null>(null);
+  const rearrangeInSpace=async(wall:string,from:number,to:number)=>{
+    if(!onConfigChange||!layout)return 'Design editing is unavailable.';
+    const source=JSON.stringify(config),{rearrangeSpatial}=await import('@/lib/spatialRearrange');
+    if(JSON.stringify(latestSpatialConfig.current)!==source)return 'The design changed. Try the move again.';
+    const result=rearrangeSpatial(config as ClosetConfiguration,layout,wall,from,to);
+    if(result.error)return result.error;
+    if(!result.patch)return 'Move unavailable.';
+    setSpatialUndo({before:{zoneOverrides:config.zoneOverrides,drawerInteriors:config.drawerInteriors},after:spatialRevision({...config,...result.patch})});
+    onConfigChange(result.patch);return result.message??'Compartment moved.';
+  };
   const [rearranging,setRearranging]=useState<string|null>(null);
+  const [freeDesignWall,setFreeDesignWall]=useState<string|null>(null);
   const [showFloorPlan, setShowFloorPlan] = useState(false);
 
   const handlePositionChange = (position: DrawerPosition) => {
@@ -102,13 +121,9 @@ export function LivePreview({ config, savedDesigns, onSaveDesign, onRemoveSavedD
   const isReady = !!(restored && config.dimensions?.width && config.wardrobe && config.shoes && config.userInfo);
 
   const calculationKey=layoutInputKey(config,zoneOverrides);
-  const calculation = useMemo(() => {
-    if (!isReady) return { value: null, error: '' };
-    try {
-      const engine = new ClosetLayoutEngine(JSON.parse(calculationKey));
-      return { value: engine.calculateLayout(), error: '' };
-    } catch (error) { return { value: null, error: error instanceof Error ? error.message : 'Could not calculate the design.' }; }
-  }, [calculationKey,isReady]);
+  const [Engine,setEngine]=useState<typeof import('@/engine/ClosetLayoutEngine').ClosetLayoutEngine|null>(null),[engineError,setEngineError]=useState('');
+  useEffect(()=>{let cancelled=false;if(isReady)void import('@/engine/ClosetLayoutEngine').then(module=>{if(!cancelled)setEngine(()=>module.ClosetLayoutEngine);}).catch(()=>{if(!cancelled)setEngineError('Could not load the layout engine. Reload to try again.');});return()=>{cancelled=true;};},[isReady]);
+  const calculation=useMemo(()=>{if(!isReady||!Engine)return {value:null,error:engineError};try{return {value:new Engine(JSON.parse(calculationKey)).calculateLayout(),error:''};}catch(error){return {value:null,error:error instanceof Error?error.message:'Could not calculate the design.'};}},[calculationKey,isReady,Engine,engineError]);
 
   const layout = calculation.value;
   const fit=storageFit(layout?.capacity);
@@ -160,11 +175,13 @@ export function LivePreview({ config, savedDesigns, onSaveDesign, onRemoveSavedD
     if (tool === 'library') { setShowCustomModal(true); return; }
     if (!layout) return;
     if (tool === 'print') { setShowExportSettings(true); return; }
-    const detailTargets: Partial<Record<StudioTool, string>> = { fit: 'studio-fit-tools', room: 'studio-room-tools', inventory: 'studio-inventory-tools' };
+    const detailTargets: Partial<Record<StudioTool, string>> = { fit: 'studio-fit-tools', room: 'studio-room-tools', inventory: 'studio-inventory-tools',collections:'studio-measured-tools',construction:'studio-construction-tools',access:'studio-access-tools' };
     const detailsId = detailTargets[tool];
     if (detailsId) {
+      if(tool==='access'||tool==='construction'){window.dispatchEvent(new CustomEvent('alveo-open-room-tool',{detail:{kind:'tool',id:detailsId}}));return;}
       const details = document.getElementById(detailsId);
       if (details instanceof HTMLDetailsElement) {
+        let ancestor=details.parentElement;while(ancestor){if(ancestor instanceof HTMLDetailsElement)ancestor.open=true;ancestor=ancestor.parentElement;}
         details.open = true;
         details.querySelector('summary')?.focus();
         details.scrollIntoView({ block: 'start' });
@@ -286,9 +303,12 @@ export function LivePreview({ config, savedDesigns, onSaveDesign, onRemoveSavedD
         )}
       </div>
 
-      {showExportSettings&&layout&&<ExportSettingsDialog layout={layout} config={config} initial={settings} activeWall={layout.walls[activeWallIdx]?.wallId} savedDesigns={savedDesigns} onExport={handleExport} onClose={()=>setShowExportSettings(false)} busy={isExporting}/>}
+      {showExportSettings&&layout&&<ExportSettingsDialog layout={layout} config={config} initial={settings} activeWall={layout.walls[safeWallIdx]?.wallId} savedDesigns={savedDesigns} onExport={handleExport} onClose={()=>setShowExportSettings(false)} busy={isExporting}/>}
       <button className="studio-library-button text-sm self-start" onClick={() => setShowCustomModal(true)}>Manage saved designs ({savedDesigns.length})</button>
       <StudioGuide role={config.userInfo?.userType} onAction={openStudioTool} hasLayout={!!layout} hasDrawers={drawers.length > 0} canEdit={!!onConfigChange} hasFloorPlan={!!layout&&!['reach-in','wardrobe-wall'].includes(layout.closetType)}/>
+      {layout&&<SameSpaceDesigns config={config} onChange={onConfigChange} onEdit={setFreeDesignWall}/>}
+      {layout&&showElementEditor&&<SpatialElementEditor config={config as ClosetConfiguration} layout={layout} onClose={()=>setShowElementEditor(false)} onApply={patch=>{setSpatialUndo({before:{zoneOverrides:config.zoneOverrides,drawerInteriors:config.drawerInteriors},after:spatialRevision({...config,...patch})});onConfigChange?.(patch);}}/>}
+      {spatialUndo&&<button type="button" className="my-2 underline disabled:opacity-50" disabled={spatialRevision(config)!==spatialUndo.after} onClick={()=>{if(spatialRevision(config)!==spatialUndo.after)return;onConfigChange?.(spatialUndo.before);setSpatialUndo(null);}}>Undo 3D compartment move</button>}
       {layout&&config.userInfo&&config.userInfo.userType!=='browsing'&&<WorkspaceReview role={config.userInfo.userType} preferences={config.userInfo} config={config} onChange={onConfigChange} layout={layout} onAction={openStudioTool}/>}
       <div hidden={activeTab!=='drawing'||showSpatial||showFloorPlan} className="studio-display-options flex flex-wrap gap-3 text-sm"><label><input type="checkbox" checked={showDimensions} onChange={e => setShowDimensions(e.target.checked)} /> Dimensions</label><label><input type="checkbox" checked={showLabels} onChange={e => setShowLabels(e.target.checked)} /> Labels</label><label><input type="checkbox" checked={highContrast} onChange={e=>setHighContrast(e.target.checked)}/> High contrast drawing</label></div>
       {/* Tabs */}
@@ -322,13 +342,13 @@ export function LivePreview({ config, savedDesigns, onSaveDesign, onRemoveSavedD
           {activeTab === 'drawing' && (
             <div className="studio-drawing-stage">
               <div className="studio-view-switch" role="group" aria-label="Drawing perspective">
-                <button aria-pressed={!showSpatial&&!showFloorPlan} onClick={()=>{setShowSpatial(false);setShowFloorPlan(false);}}>Elevation</button>
-                <button aria-label={showSpatial?'Hide 3D room view':'Show 3D room view'} aria-pressed={showSpatial} onClick={()=>{setShowSpatial(v=>!v);setShowFloorPlan(false);}}>3D room</button>
-                {layout&&!['reach-in','wardrobe-wall'].includes(layout.closetType)&&<button aria-label={showFloorPlan?'Hide floor plan':'Show floor plan'} aria-pressed={showFloorPlan} onClick={()=>{setShowFloorPlan(v=>!v);setShowSpatial(false);}}>Floor plan</button>}
+                <button disabled={!isReady||!layout} aria-pressed={!showSpatial&&!showFloorPlan} onClick={()=>{setShowSpatial(false);setShowFloorPlan(false);}}>Elevation</button>
+                <button disabled={!isReady||!layout} aria-label={showSpatial?'Hide 3D room view':'Show 3D room view'} aria-pressed={showSpatial} onClick={()=>{setShowSpatial(v=>!v);setShowFloorPlan(false);}}>3D room</button>
+                {layout&&!['reach-in','wardrobe-wall'].includes(layout.closetType)&&<button disabled={!isReady} aria-label={showFloorPlan?'Hide floor plan':'Show floor plan'} aria-pressed={showFloorPlan} onClick={()=>{setShowFloorPlan(v=>!v);setShowSpatial(false);}}>Floor plan</button>}
               </div>
               <p className="studio-drawing-help">{showSpatial ? 'Explore the room in 3D. Select a drawer to design its interior.' : showFloorPlan ? 'Select a wall to open its elevation. Select a room object to edit its settings.' : 'Select a drawer face to design its compartments. Use “Rearrange elements” below to change this wall’s columns.'}</p>
-              {layout&&showSpatial&&<SpatialPreview layout={layout} preferences={config.userInfo} onDrawerClick={onConfigChange?setEditingDrawer:undefined}/>}
-              {layout&&showFloorPlan&&<FloorPlanCanvas layout={layout} views={views.current} onObjectClick={(kind,id)=>{if(kind==='wall'){setActiveWallIdx(layout.walls.findIndex(w=>w.wallId===id));setShowFloorPlan(false);}else window.dispatchEvent(new CustomEvent('alveo-focus-room-object',{detail:{kind,id}}));}}/>}
+              {layout&&showSpatial&&<SpatialPreview layout={layout} onEditElements={onConfigChange?()=>setShowElementEditor(true):undefined} onRearrange={onConfigChange?rearrangeInSpace:undefined} preferences={config.userInfo} onDrawerClick={onConfigChange?setEditingDrawer:undefined} onFinishChange={onConfigChange&&config.userInfo?woodFinish=>onConfigChange({userInfo:{...config.userInfo!,woodFinish}}):undefined} onComponentChange={onConfigChange?(wallId,elementId,patch)=>{const id=wallId as ClosetWall['wallId'],design=zoneOverrides.freeform?.[id];if(!design)return;setZoneOverrides({...zoneOverrides,freeform:{...zoneOverrides.freeform,[id]:{...design,elements:coordinatedCupboardMotion(design.elements,elementId,patch)}}});}:undefined}/>}
+              {layout&&showFloorPlan&&<FloorPlanCanvas layout={layout} woodFinish={config.userInfo?.woodFinish} views={views.current} onObjectClick={(kind,id)=>{if(kind==='wall'){setActiveWallIdx(layout.walls.findIndex(w=>w.wallId===id));setShowFloorPlan(false);}else window.dispatchEvent(new CustomEvent('alveo-focus-room-object',{detail:{kind,id}}));}}/>}
               {/* Wall selector tabs — shown for multi-wall closet types */}
               {!showSpatial&&!showFloorPlan&&numWalls > 1 && layout?.walls && (
                 <div className="flex gap-2 mb-4 flex-wrap">
@@ -369,10 +389,11 @@ export function LivePreview({ config, savedDesigns, onSaveDesign, onRemoveSavedD
               {svgContent ? (
                 <>
                 <div hidden={showSpatial||showFloorPlan}><DrawingCanvas key={layout?.walls[safeWallIdx]?.wallId} viewKey={layout?.walls[safeWallIdx]?.wallId} views={views.current} svg={svgContent} onDrawerClick={setEditingDrawer} selectedDrawer={editingDrawer} selectedZone={selectedZone?.wall===layout?.walls[safeWallIdx]?.wallId?selectedZone?.index:null} highContrast={highContrast}/></div>
-                {onConfigChange&&layout?.walls[safeWallIdx]&&!showSpatial&&!showFloorPlan&&<p className="my-3"><button className="border rounded px-3 py-2 text-sm" data-rearrange-wall={layout.walls[safeWallIdx].wallId} onClick={()=>setRearranging(layout.walls[safeWallIdx].wallId)}>Rearrange elements on this wall{zoneOverrides.columns?.[layout.walls[safeWallIdx].wallId]?.length?' · Customized':''}</button></p>}
+                {onConfigChange&&layout?.walls[safeWallIdx]&&!showSpatial&&!showFloorPlan&&<div className="my-3 flex flex-wrap gap-3"><button className="bg-charcoal-600 text-white rounded px-3 py-2 text-sm" onClick={()=>setFreeDesignWall(layout.walls[safeWallIdx].wallId)}>Open free design canvas{zoneOverrides.freeform?.[layout.walls[safeWallIdx].wallId]?' · Customized':''}</button><button className="border rounded px-3 py-2 text-sm" data-rearrange-wall={layout.walls[safeWallIdx].wallId} onClick={()=>setRearranging(layout.walls[safeWallIdx].wallId)}>Rearrange elements on this wall{zoneOverrides.columns?.[layout.walls[safeWallIdx].wallId]?.length?' · Customized':''}</button></div>}
+                {onConfigChange&&freeDesignWall&&layout?.walls.find(w=>w.wallId===freeDesignWall)&&<FreeDesignCanvas key={freeDesignWall} wall={layout.walls.find(w=>w.wallId===freeDesignWall)!} config={{...config,zoneOverrides} as ClosetConfiguration} stored={zoneOverrides.freeform?.[freeDesignWall as ClosetWall['wallId']]} onClose={()=>setFreeDesignWall(null)} onApply={design=>{const wallId=freeDesignWall as ClosetWall['wallId'],columns={...zoneOverrides.columns};delete columns[wallId];setZoneOverrides({...zoneOverrides,columns:Object.keys(columns).length?columns:undefined,freeform:{...zoneOverrides.freeform,[wallId]:design}});setWarningsDismissed(new Set());}} onRemove={()=>{const freeform={...zoneOverrides.freeform};delete freeform[freeDesignWall as ClosetWall['wallId']];setZoneOverrides({...zoneOverrides,freeform:Object.keys(freeform).length?freeform:undefined});}}/>}
                 {rearrangingWall&&<LayoutCanvas wall={rearrangingWall} fitAllowances={config.planning?.walls?.[rearrangingWall.wallId]} stored={zoneOverrides.columns?.[rearrangingWall.wallId]} onClose={()=>setRearranging(null)}
                   onCommit={cols=>{const next={...(zoneOverrides.columns??{})};if(cols)next[rearrangingWall.wallId]=cols;else delete next[rearrangingWall.wallId];
-                    setZoneOverrides({...zoneOverrides,columns:Object.keys(next).length?next:undefined});setWarningsDismissed(new Set());}}/>}
+                    const freeform={...zoneOverrides.freeform};delete freeform[rearrangingWall.wallId];setZoneOverrides({...zoneOverrides,columns:Object.keys(next).length?next:undefined,freeform:Object.keys(freeform).length?freeform:undefined});setWarningsDismissed(new Set());}}/>}
                 {onConfigChange&&drawers.length>0&&<details className="border rounded-lg p-3 mt-3"><summary className="font-semibold">Drawer organizers</summary><p className="text-sm my-2">Click a drawer face above, or choose one below, to design its compartments.</p><div className="flex flex-wrap gap-2">{drawers.map(d=><button key={d.id} data-drawer-open={d.id} className="border rounded px-3 py-2 text-sm" onClick={()=>{setActiveWallIdx(layout?.walls.findIndex(w=>w.wallId===d.id.split(':')[0])??0);setEditingDrawer(d.id);}}>{d.label}{organizers[d.id]?' · Customized':''}</button>)}</div><label className="block my-2 text-sm"><input type="checkbox" checked={openIllustration} onChange={e=>setOpenIllustration(e.target.checked)}/> Show open-drawer illustration</label>{openIllustration&&<button onClick={()=>setEditingDrawer(drawers[0].id)} aria-label="Design compartments from open drawer illustration"><svg viewBox="0 0 240 140" role="img" aria-label="Open drawer illustration"><path d="M30 25 H190 V80 H30 Z" fill="#d5b995" stroke="#66523a"/><path d="M30 45 L10 105 H170 L190 45 Z" fill="#eee1ca" stroke="#66523a"/><path d="M10 105 H170 V130 H10 Z" fill="#b7966e" stroke="#66523a"/><path d="M70 117 H110" stroke="#242424" strokeWidth="4"/><text x="95" y="80" fontSize="12" textAnchor="middle">Design compartments</text></svg></button>}</details>}
                 {unmatchedOrganizers.length>0&&<p role="status" className="text-sm text-amber-900 mt-2">{unmatchedOrganizers.length} organizer(s) belong to drawers no longer in this layout. They remain saved and will return if you restore that layout.</p>}
                 {unmatchedOrganizers.length>0&&onConfigChange&&<OrphanOrganizers ids={unmatchedOrganizers} plans={organizers} targets={drawers} onChange={drawerInteriors=>onConfigChange({drawerInteriors})}/>}
@@ -670,7 +691,3 @@ function DesignerWarning({ warning, onKeep, onUndo }: {
     </div>
   );
 }
-
-
-
-

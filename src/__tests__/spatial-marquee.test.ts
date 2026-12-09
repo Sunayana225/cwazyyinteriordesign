@@ -1,0 +1,8 @@
+import {it,expect} from 'vitest';
+import {marqueeSelection,type MarqueeFace} from '@/lib/spatialMarquee';
+const faces:MarqueeFace[]=[{wall:'back',id:'a',x:10,y:10},{wall:'back',id:'b',x:30,y:10},{wall:'back',id:'locked',x:20,y:10,locked:true},{wall:'left',id:'c',x:15,y:15}];
+it('selects inclusive centres in either drag direction and omits locked parts',()=>{for(const [a,b] of [[{x:0,y:0},{x:30,y:20}],[{x:30,y:20},{x:0,y:0}]])expect(marqueeSelection(faces,a,b,'replace',null,'back')).toEqual({wall:'back',ids:['a','b']});});
+it('adds and removes within the existing wall, preserving untouched membership',()=>{const base={wall:'back' as const,ids:['b']};expect(marqueeSelection(faces,{x:0,y:0},{x:25,y:25},'add',base)).toEqual({wall:'back',ids:['b','a']});expect(marqueeSelection(faces,{x:25,y:0},{x:40,y:20},'remove',base)).toBeNull();expect(base.ids).toEqual(['b']);});
+it('empty replace clears while empty add/remove retain membership',()=>{const base={wall:'back' as const,ids:['a']};expect(marqueeSelection(faces,{x:50,y:50},{x:60,y:60},'replace',base)).toBeNull();for(const mode of ['add','remove'] as const)expect(marqueeSelection(faces,{x:50,y:50},{x:60,y:60},mode,base)).toEqual(base);});
+it('uses the preferred wall for replacements and never mixes walls or duplicates IDs',()=>{expect(marqueeSelection([...faces,faces[0]],{x:0,y:0},{x:40,y:40},'replace',null,'left')).toEqual({wall:'left',ids:['c']});expect(marqueeSelection([...faces,faces[0]],{x:0,y:0},{x:40,y:40},'replace',null,'back')?.ids).toEqual(['a','b']);});
+it('rejects invalid rectangle coordinates without erasing prior selection',()=>{const base={wall:'back' as const,ids:['a']};expect(marqueeSelection(faces,{x:NaN,y:0},{x:40,y:40},'replace',base)).toBe(base);});

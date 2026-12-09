@@ -1,0 +1,6 @@
+import {expect,it} from 'vitest';
+import {configuratorChunks} from '../../scripts/configurator-bundle';
+const source=(clientModules:unknown)=>'globalThis.__RSC_MANIFEST={};globalThis.__RSC_MANIFEST["/configure/page"]='+JSON.stringify({clientModules})+';';
+const route=['1','static/chunks/shared.js','static/chunks/app/configure/page-abc.js'];
+it('counts route and ancestor-layout dependencies once without unrelated route registrations',()=>{expect(configuratorChunks(source({page:{chunks:route},navbar:{chunks:['static/chunks/shared.js','static/chunks/layout-shared.js','static/chunks/app/layout-def.js']},nested:{chunks:['static/chunks/app/configure/layout-ghi.js']},home:{chunks:['static/chunks/home-animation.js','static/chunks/app/page-jkl.js']},about:{chunks:['static/chunks/app/about/page-mno.js']},framework:{chunks:[]}}))).toEqual(['static/chunks/app/configure/layout-ghi.js','static/chunks/app/configure/page-abc.js','static/chunks/app/layout-def.js','static/chunks/layout-shared.js','static/chunks/shared.js']);});
+it('fails closed for missing route entries, malformed manifests and unsafe paths',()=>{for(const value of ['',source({home:{chunks:['static/chunks/app/page-abc.js']}}),source({page:{chunks:null}}),source({page:{chunks:[...route,'static/chunks/../secret.js']}})])expect(()=>configuratorChunks(value)).toThrow();});

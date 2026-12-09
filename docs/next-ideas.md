@@ -1,27 +1,17 @@
-# Next Build Ideas
+# Remaining closet planning extensions
 
-A focused ideation backlog to keep shipping in measurable slices.
+See [intelligence-roadmap.md](intelligence-roadmap.md) for the decision-quality assessment, reproduced order/grouping limitations, dependency-ordered implementation milestones, and measurable acceptance gates.
 
-## Prioritized Ideas
+The implemented capabilities and evidence are in [repository-audit.md](repository-audit.md). Measured collections, jewelry/folded envelope packing, ceiling profiles, window bands, polygon exclusions, multiple doors, reach/opening checks, construction parts, stock nesting, and entered-price worksheets are implemented.
 
-1. Conversion Funnel Instrumentation
-- Add a dedicated funnel panel that tracks `landing -> configure_start -> preview_opened -> pdf_exported` conversion percentages.
-- Why: directly ties product UX changes to business outcomes.
-- Status: In progress. Funnel cards + date/event filters are now live at `/admin/analytics`, with landing/configure/preview instrumentation added.
+Remaining work that requires further product or engineering development:
 
-2. Saved Design Collaboration
-- Add per-design share permissions and comments.
-- Why: enables designer/client workflows and revision loops.
-- Status: Expanded. Added comments, role controls (viewer/editor), threaded replies, @mentions, and comment snippets in PDF export.
+1. Arbitrarily oriented fitted walls, interior partitions, curved cabinetry, and a polygon circulation/path-width solver. Polygon boundaries currently constrain storage in the supported wall directions.
+2. Supplier-specific pull-outs, hinges, sliding/folding doors, hardware travel and swept-volume models. Door-pair checks currently compare conservative envelopes.
+3. Verified engineering for shelf deflection, fasteners, anchoring, wall substrates, load distribution, and applicable jurisdictional accessibility/fire requirements. Entered shelf ratings are planning inputs.
+4. Alternative joinery, measured installation tolerances, service cutouts, edge-treatment details, finishing/logistics, and manufacturer-validated production output. Current parts use explicit butt-joint/applied-back assumptions.
+5. Supplier catalog synchronization, itemized hardware SKUs and procurement workflows. Current prices and board SKUs are entered by the user; incomplete costs stay visible.
+6. Authenticated cloud collaboration and backup with a chosen provider, accounts, permissions, conflict handling, and retention/privacy requirements. Local browser storage and transferable files remain the supported persistence model.
+7. Conversational brief interpretation and larger/global layout searches with repeatable evaluation. Current allocation is deterministic and bounded.
 
-3. Materials and Finish Pricing Engine
-- Introduce SKU-level material costs and hardware multipliers.
-- Why: turns estimates into procurement-ready pricing.
-
-4. Accessibility and Keyboard Audits
-- Add color-contrast checks, focus-visible states, and ARIA review for configurator controls.
-- Why: improves inclusivity and enterprise readiness.
-
-5. Deployment Health Panel
-- Expose runtime checks for env readiness, webhook health, and provider connectivity.
-- Why: lowers operational risk before go-live.
+Extend input, validation, canonical persistence, allocation, review, relevant views, exports, and tests together. Bounds on dimensions and object counts keep generation finite; they are not furniture recommendations.

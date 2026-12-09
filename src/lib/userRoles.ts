@@ -5,7 +5,7 @@ export const USER_ROLES: readonly UserRole[] = ['homeowner','renter','designer',
 export function isUserRole(value:unknown):value is UserRole {
   return typeof value==='string' && USER_ROLES.includes(value as UserRole);
 }
-export type StudioTool = 'drawers'|'arrange'|'style'|'spatial'|'floor'|'fit'|'room'|'inventory'|'library'|'print';
+export type StudioTool = 'drawers'|'arrange'|'style'|'spatial'|'floor'|'fit'|'room'|'inventory'|'library'|'print'|'collections'|'construction'|'access';
 interface StarterTask { action:StudioTool|'brief'|'gallery'; title:string; detail:string; }
 interface RoleWorkflow {
   label:string; introduction:string; heading:string; description:string;

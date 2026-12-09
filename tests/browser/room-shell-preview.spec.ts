@@ -6,11 +6,13 @@ import {ClosetLayoutEngine} from '../../src/engine/ClosetLayoutEngine';
 
 test('room shell preview changes no draft values and apply/undo preserve fit measurements',async({page})=>{
   const config={...structuredClone(DEFAULT_CONFIG),planning:{hangerSpacing:{shirts:3.125},shoeLengths:{boots:16},walls:{back:{priority:'shoes' as const},left:{priority:'hanging' as const}}}};
+  config.userInfo.woodFinish='dark';
   const saved={id:'wide',name:'Wide room',shell:roomShell({...DEFAULT_CONFIG,closetType:'walkin-l',roomDimensions:{roomWidth:144,roomDepth:120},dimensions:{width:144,height:120,depth:24},planning:{shoeLengths:{boots:10},walls:{left:{depth:22},back:{depth:24}}}})};
   await page.addInitScript(({config,saved})=>{localStorage.setItem('alveo-draft',JSON.stringify({version:1,config}));localStorage.setItem('alveo-room-shells',JSON.stringify({version:1,shells:[saved]}));},{config,saved});
   await page.goto('/configure');await page.locator('#studio-room-tools > summary').click();await page.locator('summary').filter({hasText:'Reusable room shells'}).click();
   await page.getByLabel('Compare saved room shell').selectOption('wide');const preview=page.getByRole('region',{name:'Room shell geometry preview'});
   await expect(preview.getByRole('img',{name:'Current room floor plan'})).toBeVisible();await expect(preview.getByRole('img',{name:'Proposed room floor plan'})).toBeVisible();
+  for(const svg of await preview.locator('svg').all()){await expect(svg).toHaveAttribute('data-plan-wood-finish','dark');await expect(svg.locator('[data-plan-material-key]')).toContainText('DARK TIMBER');}
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('alveo-draft')!).config.dimensions.width)).toBe(96);
   await page.getByRole('button',{name:'Apply compared room shell'}).click();await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alveo-draft')!).config.dimensions.width)).toBe(144);
   await expect(page.getByLabel('Shirts hanger spacing',{exact:true})).toHaveValue('3.125');await expect(page.getByLabel('boots shoe length',{exact:true})).toHaveValue('16');

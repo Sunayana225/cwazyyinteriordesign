@@ -49,6 +49,7 @@ export function PreferencesStep({ config, onUpdate }: {
         <p className="text-charcoal-400">This determines the visual finish and layout priorities of your design</p>
       </div>
 
+      <label className="block text-sm">Region (optional)<input className="border rounded p-2 w-full" maxLength={80} placeholder="Country or region" value={prefs.region??''} onChange={e=>update('region',e.target.value)}/><span className="text-xs">Location context for product suggestions. You do not need a supplier to generate your design.</span></label>
       {/* Style Selection */}
       <div>
         <h3 className="font-medium text-charcoal-600 mb-3 uppercase text-xs tracking-widest">Design Style</h3>

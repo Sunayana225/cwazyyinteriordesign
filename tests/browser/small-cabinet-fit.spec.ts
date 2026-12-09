@@ -26,13 +26,13 @@ test('shallow cabinets retain editable drawers and hide hanging actions after sa
 });
 
 test('wall settings preserve shallow depth and show honest shoe shortfalls', async ({ page }) => {
-  await page.goto('/configure');
+  await page.goto('/configure');await page.locator('#studio-room-tools > summary').click();
   const depth=page.getByLabel('BACK WALL cabinet depth',{exact:true});
   await depth.evaluate(el=>{let parent=el.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement;}});
   await depth.fill('10');await depth.press('Tab');
   await page.getByRole('button',{name:'Apply cabinet depth',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alveo-draft')!).config.planning?.walls?.back?.depth)).toBe(10);
-  await page.reload();
+  await page.reload();await page.locator('#studio-room-tools > summary').click();
   await expect(page.getByLabel('BACK WALL cabinet depth',{exact:true})).toHaveValue('10');
   await page.locator('[data-rearrange-wall]').first().click();
   const dialog=page.getByRole('dialog',{name:/Rearrange /});

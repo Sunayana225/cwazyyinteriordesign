@@ -10,6 +10,10 @@ it.each(['roomDimensions','zoneOverrides','amenities'])('rejects malformed optio
     expect(()=>readBackup(JSON.stringify({version:1,designs:[{id:'a',name:'A',savedAt:'2026-09-29',config:c}]}))).toThrow(`config.${field}`);
   }
 });
+it('reports an invalid region against the user profile rather than a later field',()=>{
+  for(const region of [42,'x'.repeat(81)]){const c={...DEFAULT_CONFIG,userInfo:{...DEFAULT_CONFIG.userInfo,region}};expect(validConfig(c)).toBe(false);expect(invalidConfigurationField(c)).toBe('userInfo.region');}
+  expect(validConfig({...DEFAULT_CONFIG,userInfo:{...DEFAULT_CONFIG.userInfo,region:'EU'}})).toBe(true);
+});
 it('rejects invalid supplied closet types while preserving omitted legacy types',()=>{
   for(const closetType of [null,false,0,'',[],{}]){
     const c={...DEFAULT_CONFIG,closetType};expect(validConfig(c)).toBe(false);expect(invalidConfigurationField(c)).toBe('closetType');

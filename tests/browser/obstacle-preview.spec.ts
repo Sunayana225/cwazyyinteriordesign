@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG,EMPTY_WARDROBE } from '../../src/lib/design';
 
 test.beforeEach(async({page})=>{
   const config=structuredClone(DEFAULT_CONFIG);config.closetType='walkin-u';config.roomDimensions={roomWidth:100,roomDepth:100};
-  config.dimensions.depth=12;config.wardrobe={...EMPTY_WARDROBE};config.shoes={boots:0,heels:0,sneakers:0,flats:0};
+  config.userInfo.woodFinish='dark';config.dimensions.depth=12;config.wardrobe={...EMPTY_WARDROBE};config.shoes={boots:0,heels:0,sneakers:0,flats:0};
   config.planning={door:{wall:'front',offset:0,width:30,hinge:'left',swing:'in',check:'envelope'},obstacles:[{id:'a',label:'Bench',mobility:'movable',x:25,y:73,width:2,depth:2}]};
   await page.addInitScript(c=>{if(!localStorage.getItem('alveo-draft'))localStorage.setItem('alveo-draft',JSON.stringify({version:1,config:c}));},config);
   await page.goto('/configure');await page.locator('#studio-room-tools > summary').click();
@@ -14,7 +14,7 @@ test('proposed moves preview, cancel without saving, apply and survive reload',a
   const x=page.getByLabel('Obstacle 1 x',{exact:true}),y=page.getByLabel('Obstacle 1 y',{exact:true});
   const choose=page.getByRole('button',{name:/^Preview Bench at/}).first();await choose.click();
   const preview=page.getByRole('region',{name:'Obstacle move preview'});
-  await expect(preview).toBeFocused();await expect(x).toHaveValue('25');await expect(y).toHaveValue('73');
+  await expect(preview).toBeFocused();await expect(preview.locator('svg')).toHaveAttribute('data-plan-wood-finish','dark');await expect(preview.locator('[data-plan-material-key]')).toContainText('DARK TIMBER');await expect(x).toHaveValue('25');await expect(y).toHaveValue('73');
   await expect(preview.getByRole('img',{name:/Proposed floor plan with/})).toBeVisible();await expect(preview).toContainText('Nothing has moved yet');
   expect((await new AxeBuilder({page}).include('[aria-label="Obstacle move preview"]').withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
   await preview.screenshot({path:'test-results/obstacle-move-reviewed.png',style:'header:has(nav){visibility:hidden}'});

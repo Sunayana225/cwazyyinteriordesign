@@ -1,0 +1,42 @@
+# Same-space optimization and 3D rearrangement
+
+The comparison keeps the room, wall family, entered inventory and drawer preferences fixed. Three section orders provide hanging in the centre, left or right. Each order searches up to 60 unique measured allocations, including adjacent width transfers and optional separate drawer banks. A bank is retained only if it improves the objective; spare drawers do not cancel a hanging or shoe deficit. The search runs in a cancellable worker, and changed inputs invalidate its results.
+
+Only candidates passing the existing physical constraint checks are shown. Ranking considers protected collection deficits first, then category-relative shortages weighted by entered priorities, then the number of measured categories covered. All tied winners are marked **Best measured fit — tied**. Cards explain category coverage and remaining shortages with units. Jewelry and other unmeasured requests remain explicitly unassessed. This is a bounded local search over supported arrangements, not a global optimum or installation certification.
+
+Turn on **Rearrange [option] in 3D** to stage a change in a comparison card. Drag a compartment onto another on the same wall, or use Tab and Enter to pick up and drop. Preview edits update fit explanations but do not modify the working design until the option is chosen. **Rearrange compartments in 3D** edits the chosen design directly and offers one-step undo.
+
+Automatic layouts move whole bays, including stacked drawers and hanging. Freeform canvas layouts swap individual element positions while preserving IDs, labels and dimensions. Locked elements, independent fronts, reserved spans, unsupported island arrangements, invalid placements, physical conflicts and changes needing organizer-fit review are rejected. Use the individual workspace below for cross-wall relocation and free dragging/resizing. Measurements and inventory stay fixed. Pointer cancellation and changed geometry cancel a pending pickup.
+
+## Individual element workspace
+
+Use **Edit every element in 3D** in the main view, or **Edit individual elements** on a comparison card, for free placement beyond the quick bay reorder tool described above. This workspace splits ordinary drawer banks, shelf stacks and hanging sections into individual elements. Mechanisms remain coherent assemblies; independent fronts remain separate layers. Existing single-element IDs, labels, locks and collection metadata are retained. Shelf clear openings and usable depth are carried into the manual model so conversion does not silently change item packing; island shelves reserve the countertop thickness.
+
+Drag a face to move it, drag its gold corner to resize, or edit wall, X, height above floor, width and height numerically. Cross-wall dragging uses the destination wall's local coordinate plane; the wall selector provides the same transfer without needing a particular camera angle. **Face selected wall**, orbit and elevation controls help reveal each wall. Keyboard arrows move or resize by a quarter inch, or one inch with Shift. Pointer updates are coalesced to animation frames, and the renderer uses draft detail during dragging; this is not a measured display-frame-rate guarantee.
+
+Edits remain in a cancellable draft. Fit, shortages and the recommendation relative to the starting design update with the draft. Out-of-bounds elements, overlaps, windows, measured ceilings, hardware conflicts and other supported checks block Apply. Organizer changes require review; unmatched plans remain available for reassignment. Undo/redo operates within the draft. Applying to an option updates that option's fit ranking; the working design changes only when the option is selected. Applying in the main view updates the saved draft and retains the existing guarded undo action.
+
+## Architectural floor plans
+
+Floor plans offer luxury material, architectural ink and blueprint ink presentations. They use layered perimeter linework and hatch, illustrative timber/stone patterns, overall dimensions, elevation-reference bubbles and an A–01 drawing title block. The first view fits the full sheet; saved pan/zoom remains respected. Measured room geometry, generated storage, openings, obstacles, service envelopes and warnings continue to drive the drawing. These are proportional review drawings: patterns and wall poche are graphic conventions, not a certified specification of construction materials or wall thickness, and the sheet is explicitly not to a physical print scale.
+
+## Alignment-assisted dragging and live review
+
+The individual editor snaps moves and resize boundaries to neighbouring edges/centres, wall boundaries and the quarter-inch grid. The attraction distance is based on the SVG's screen transform and is bounded in model units. Snaps that would place a centre outside the usable wall are excluded. A checkbox disables snapping; Alt bypasses it for a pointer gesture. Numeric inputs remain exact, and locked elements stay protected. A small pointer dead zone prevents accidental edits.
+
+Projected teal guides show the active alignments. Local bounds, overlapping compartments and other per-element fit failures produce red outlines and a live text warning. The editor includes an architectural floor-plan pane derived from the same current draft geometry. Pointer updates remain coalesced to animation frames; full engine review is deferred so it does not hold up pointer updates. An updating indicator discloses pending recommendations, and Apply is disabled during dragging or while the newest fit review is pending.
+
+After an invalid drop, a bounded placement search proposes up to three nearby fixes, including another wall or a size reduction where necessary. Every proposal passes the full existing review before it is offered. Its position, dimensions where changed, and resulting shortage score are shown. Applying a fix changes only the draft and remains undoable; elements are never deleted automatically. If the bounded search finds no checked fix, the editor says so rather than claiming the room is impossible. Separate storage-fit guidance explains how matching hanging, shoe and folded-storage space may need to increase.
+
+The final alignment iteration passed 671 unit tests across 91 files, production build, TypeScript, lint and the manifest bundle budget (135,672 gzip bytes / 155,721 allowed). Targeted production checks covered ten affected scenarios; the cross-wall test was updated to target the 3D SVG and scroll the stage into view after the live plan was added, and all four editor scenarios then passed. Browser coverage includes guides and floor-plan changes during a held drag, collision outlines, validated fixes, accessibility, cross-wall transfers, save/reload and mobile layout. No display FPS guarantee is inferred from these checks.
+
+## Validation — 25 October 2026
+
+- 661 unit tests across 89 files pass on the final source, including seven closet families and measured shelf, drawer and hanging collections.
+- The 77-case production browser run passed 76 cases and exposed a fast-start legacy drag regression. Drag initialization was moved to a layout effect and the pointer test now ensures both targets are visible. All nine affected production cases then passed, covering comparison edits, locked elements, individual resize, actual cross-wall pointer transfer, persistence, mobile overflow, accessibility and floor-plan interactions/full-sheet framing.
+- Production build, TypeScript, lint and scoped whitespace checks pass. Initial manifest gzip is 135,635 bytes against the 155,721-byte budget; lazy editor and renderer transfers are outside that manifest-only measurement.
+- Visual review covered the individual editor and complete architectural floor-plan sheet. Browser verification here used Chromium; no new WebKit result is claimed.
+
+The renderer exposes projected, keyboard-focusable compartment targets only in rearrangement mode. Normal camera rotation and drawer organizer selection retain their existing behavior outside that mode. Comparison previews use separate SVG namespaces, camera controls and staged state.
+
+Regression coverage includes inventory/geometry invariants, deterministic search, physical rejection, required-demand ranking, ties, accessory preservation, no mutation, canvas round-trip, locked and invalid swaps, pointer drops, keyboard drops, preview isolation, persistence, undo, measurement invalidation and mobile overflow.

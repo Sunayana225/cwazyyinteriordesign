@@ -3,14 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_CONFIG } from '@/lib/design';
 import { DRAFT_KEY, SAVED_KEY, nextDesignName, readDesigns, serializeDesigns, validConfig, canonicalConfig, designRevision } from '@/lib/storage';
 import { downloadText } from '@/lib/download';
-import { ClosetLayoutEngine } from '@/engine/ClosetLayoutEngine';
 import { drawerTargets, resolveOrganizers } from '@/lib/drawers';
 import type { ClosetConfiguration, SavedDesign, UserRole } from '@/types/closet';
 import { getPreset } from '@/lib/presets';
 import { storageError, draftStatus } from '@/lib/recovery';
 import { copyDesign } from '@/lib/designLibrary';
 import { isUserRole } from '@/lib/userRoles';
-function restoredConfig(config:ClosetConfiguration){const c=canonicalConfig(config);if(c.drawerInteriors)c.drawerInteriors=resolveOrganizers(c.drawerInteriors,drawerTargets(new ClosetLayoutEngine(c).calculateLayout()));return c;}
+async function restoredConfig(config:ClosetConfiguration){const c=canonicalConfig(config);if(c.drawerInteriors){const {ClosetLayoutEngine}=await import('@/engine/ClosetLayoutEngine');c.drawerInteriors=resolveOrganizers(c.drawerInteriors,drawerTargets(new ClosetLayoutEngine(c).calculateLayout()));}return c;}
 
 export function useDesignStore() {
   const [config, setConfig] = useState<Partial<ClosetConfiguration>>(structuredClone(DEFAULT_CONFIG));
@@ -32,8 +31,11 @@ export function useDesignStore() {
   const draftWritable = useRef(true);
   const draftRaw=useRef<string|null>(null);
   const chosenRole=useRef<UserRole|null>(null);
+  const openJob=useRef(0),currentConfig=useRef(config);currentConfig.current=config;
   const pending = useRef<Array<((current: SavedDesign[]) => SavedDesign[]) & {operation?:string}>>([]);
   useEffect(() => {
+    let cancelled=false;
+    const restore=async()=>{
     try { lastRaw.current = localStorage.getItem(SAVED_KEY); setSavedDesigns(readDesigns(lastRaw.current)); setNamedHealth('Saved'); }
     catch (error) { storageValid.current = false; setNamedHealth('Unreadable — recover raw data'); setNotice(String(error)); }
     try {
@@ -46,7 +48,7 @@ export function useDesignStore() {
         const role=validConfig(draft?.config)?draft.config.userInfo.userType:preset.userInfo.userType;
         setConfig({...preset,userInfo:{...preset.userInfo,userType:role}});
       }
-      else if (draft?.version === 1 && validConfig(draft.config)) setConfig(restoredConfig(draft.config));
+      else if (draft?.version === 1 && validConfig(draft.config)) {const restored=await restoredConfig(draft.config);if(cancelled)return;setConfig(restored);}
       else {
         if (raw) { draftWritable.current = false; setNotice('The draft could not be restored. It has been kept in storage. Save a named design before leaving.'); }
         try {
@@ -74,7 +76,10 @@ export function useDesignStore() {
     // otherwise restores the old draft a second time and loses the selection.
     const role=chosenRole.current;
     if(role)setConfig(c=>({...c,userInfo:{...DEFAULT_CONFIG.userInfo,...c.userInfo,userType:role}}));
+    if(cancelled)return;
     setDraftHealth(draftWritable.current ? 'Saved' : 'Paused — original draft preserved'); setReady(true);
+    };
+    void restore();
     const changed = (e: StorageEvent) => {
       if (e.storageArea && e.storageArea !== localStorage) return;
       if (e.key === SAVED_KEY || e.key === null) {
@@ -84,7 +89,7 @@ export function useDesignStore() {
       if (e.key === DRAFT_KEY || e.key === null) { draftWritable.current = false; setDraftHealth('Paused — another tab changed the draft'); setNotice('Another tab changed or cleared the draft. This tab will not overwrite it; save your work as a named design.'); }
     };
     window.addEventListener('storage', changed);
-    return () => window.removeEventListener('storage', changed);
+    return () => {cancelled=true;window.removeEventListener('storage', changed);};
   }, []);
   useEffect(() => {
     if (!ready || !draftWritable.current) return;
@@ -106,7 +111,7 @@ export function useDesignStore() {
   useEffect(()=>()=>flushDraft.current(),[]);
   const mutate = async (change: ((current: SavedDesign[]) => SavedDesign[]) & {operation?:string}, operation='Saved-design change'): Promise<boolean> => {
     change.operation=operation;
-    const commit = () => {
+    const commit = (persist=true) => {
     if (!storageValid.current) { setNotice('Saved data could not be read. Existing data was not overwritten.'); return false; }
     let current: SavedDesign[];
     try { current=readDesigns(localStorage.getItem(SAVED_KEY)); }
@@ -114,6 +119,7 @@ export function useDesignStore() {
     let next:SavedDesign[],applying=operation;
     try { const replayed=pending.current.reduce((items,apply)=>{applying=apply.operation??"Pending change";return apply(items);},current);applying=operation;next=change(replayed); }
     catch(error) { setNotice(`${applying}: ${error instanceof Error?error.message:'Could not apply saved changes.'}`);return false; }
+    if(!persist){if(operation!=='Retry pending changes')pending.current.push(change);setPendingCount(pending.current.length);setNamedHealth('Memory only');setSavedDesigns(next);setNotice('Storage lock failed. Changes are only in memory and will be lost when this tab closes. Retry pending saves when storage is available.');return false;}
     try {
       const raw = serializeDesigns(next);
       localStorage.setItem(SAVED_KEY, raw); lastRaw.current = raw;
@@ -122,8 +128,8 @@ export function useDesignStore() {
     } catch(error) { if(operation!=='Retry pending changes')pending.current.push(change);setPendingCount(pending.current.length);setNamedHealth('Memory only');setSavedDesigns(next); setNotice(storageError(error)+' Pending write batch: '+pending.current.map(v=>v.operation).join(', ')+'. Changes are only in memory and will be lost when this tab closes.'); return false; }
     };
     if (navigator.locks) {
-      try { return await navigator.locks.request('alveo-saved-designs', commit); }
-      catch { let next:SavedDesign[];try{next=change(savedDesigns);}catch(error){setNotice(error instanceof Error?error.message:'Could not apply change.');return false;}if(operation!=='Retry pending changes')pending.current.push(change);setPendingCount(pending.current.length);setSavedDesigns(next);setNamedHealth('Memory only — lock unavailable');setNotice('Storage lock failed. Changes remain in memory; retry pending saves or download a backup.');return false; }
+      try { return await navigator.locks.request('alveo-saved-designs', ()=>commit()); }
+      catch { return commit(false); }
     }
     return commit();
   };
@@ -144,7 +150,7 @@ export function useDesignStore() {
   };
   const undoDelete = () => { if (deleted) { mutate(current => current.some(d => d.id === deleted.id) ? current : [...current, deleted],'Undo design deletion'); setDeleted(null); } };
   const rename = (id: string, name: string) => { const modifiedAt=new Date().toISOString(); if (name.trim()) mutate(current => current.map(d => d.id === id ? { ...d, name: name.trim().slice(0, 120), modifiedAt } : d),'Rename design'); };
-  const open = (id: string) => { const d = savedDesigns.find(d => d.id === id); if (d) { const restored=restoredConfig(d.config as ClosetConfiguration);setConfig(restored);setOpenedId(id);setOpenedSnapshot(JSON.stringify(restored)); setNotice('Opened ' + d.name); } };
+  const open = async (id: string) => {const job=++openJob.current,original=currentConfig.current;const d=savedDesigns.find(d=>d.id===id);if(!d)return;try{const restored=await restoredConfig(d.config as ClosetConfiguration);if(job!==openJob.current)return;if(currentConfig.current!==original){setNotice('The working design changed while opening. Open the saved design again to replace it.');return;}setConfig(restored);setOpenedId(id);setOpenedSnapshot(JSON.stringify(restored));setNotice('Opened '+d.name);}catch{setNotice('The saved design could not be opened. Your current design is unchanged.');}};
   const importDesigns = (items: SavedDesign[]) => {
     const copies=items.map(d=>({...d,id:crypto.randomUUID(),config:canonicalConfig(d.config as ClosetConfiguration)}));
     return mutate(current=>[...current,...copies],'Import backup');

@@ -1,0 +1,8 @@
+import {it,expect} from 'vitest';
+import {DEFAULT_CONFIG} from '@/lib/design';
+import {recordPlanningReview,planningReviewState,coordinationReadiness} from '@/lib/planningReview';
+import {ClosetLayoutEngine} from '@/engine/ClosetLayoutEngine';
+import {validConfig,canonicalConfig} from '@/lib/storage';
+it('records a named review and invalidates it after a relevant change',()=>{const c=structuredClone(DEFAULT_CONFIG);c.planning={review:recordPlanningReview(c,'Designer','accepted-for-coordination','Check site fixings',new Date('2026-10-24T00:00:00Z'))};expect(planningReviewState(c)).toBe('current');expect(validConfig(c)).toBe(true);expect(planningReviewState(canonicalConfig(c))).toBe('current');c.dimensions.width--;expect(planningReviewState(c)).toBe('stale');});
+it('does not let a human acceptance record clear missing engineering and product evidence',()=>{const c=structuredClone(DEFAULT_CONFIG);c.planning={review:recordPlanningReview(c,'Reviewer','accepted-for-coordination','Planning only')};const report=coordinationReadiness(c,new ClosetLayoutEngine(c).calculateLayout());expect(report.status).toBe('requires-review');expect(report.issues.some(i=>i.includes('runner assemblies'))).toBe(true);expect(report.issues.some(i=>i.includes('survey'))).toBe(true);});
+it('retains requested changes and rejects blank reviewer records',()=>{const c=structuredClone(DEFAULT_CONFIG);c.planning={review:recordPlanningReview(c,'Reviewer','changes-requested','Measure the doorway')};expect(planningReviewState(c)).toBe('changes-requested');expect(()=>recordPlanningReview(c,'','accepted-for-coordination','')).toThrow();});

@@ -1,24 +1,25 @@
 import { MotionProvider } from '@/components/MotionProvider';
 import './globals.css'
-import { Inter, Playfair_Display } from 'next/font/google'
+import { Inter, Cormorant_Garamond } from 'next/font/google'
 import Navbar from '@/components/Navbar'
 
-const inter = Inter({ 
+const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
 })
 
-const playfair = Playfair_Display({ 
+const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
-  variable: '--font-playfair',
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-cormorant',
 })
 
 export const metadata = {
   title: {
-    default: 'Alvéo - Carved for you',
+    default: 'Alvéo — The Atelier',
     template: '%s | Alvéo',
   },
-  description: 'Custom closet layouts designed around your wardrobe, your life, your space',
+  description: 'Bespoke closet architecture. Designed for your collection, built for your space.',
 }
 
 export default function RootLayout({
@@ -27,9 +28,9 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="font-sans bg-cream-50 text-charcoal-500">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] bg-white p-3">Skip to content</a>
+    <html lang="en" className={`${inter.variable} ${cormorant.variable}`}>
+      <body className="font-sans antialiased selection:bg-[rgba(201,168,124,0.3)]">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] bg-[#1c1917] text-[#fafaf9] px-5 py-3 text-xs uppercase tracking-[0.1em] border border-[rgba(168,162,158,0.2)]">Skip to content</a>
         <MotionProvider><Navbar />{children}</MotionProvider>
       </body>
     </html>

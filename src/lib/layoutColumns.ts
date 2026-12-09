@@ -9,6 +9,7 @@ export const COLUMN_TYPES: LayoutColumnType[] = ['long-hang','short-hang','drawe
 export const COLUMN_MIN_WIDTH: Record<LayoutColumnType,number> = {
   'long-hang': 24, 'short-hang': 24, 'drawers': 15, 'shoe-shelves': 12, 'top-shelves': 12,
 };
+export const columnMinimum=(column:LayoutColumn)=>column.storageItemId?12:COLUMN_MIN_WIDTH[column.type];
 export const COLUMN_LABEL: Record<LayoutColumnType,string> = {
   'long-hang':'Long hang', 'short-hang':'Double hang', 'drawers':'Drawers', 'shoe-shelves':'Shoe shelves', 'top-shelves':'Shelves & accessories',
 };
@@ -31,12 +32,12 @@ function columnType(types:string[]):LayoutColumnType {
 /** Import a generated wall as an editable column list — the step that turns a produced
  * design into canvas elements. Zones sharing an x span collapse into one column. */
 export function columnsFromWall(wall:ClosetWall):LayoutColumn[] {
-  const spans:{x:number;width:number;types:string[]}[]=[];
+  const spans:{x:number;width:number;types:string[];storageItemId?:string}[]=[];
   for(const zone of [...wall.zones].sort((a,b)=>a.x-b.x||a.y-b.y)){
     const span=spans.find(s=>close(s.x,zone.x)&&close(s.width,zone.width));
-    if(span)span.types.push(zone.type);else spans.push({x:zone.x,width:zone.width,types:[zone.type]});
+    if(span){span.types.push(zone.type);if(zone.storageItemId)span.storageItemId=zone.storageItemId;}else spans.push({x:zone.x,width:zone.width,types:[zone.type],...(zone.storageItemId?{storageItemId:zone.storageItemId}:{})});
   }
-  return spans.map((s,i)=>({id:`col-${i}`,type:columnType(s.types),width:s.width}));
+  return spans.map((s,i)=>({id:`col-${i}`,type:columnType(s.types),width:s.width,...(s.storageItemId?{storageItemId:s.storageItemId}:{})}));
 }
 /** Clamp every column to its minimum and scale the set to fill the wall exactly, so an
  * edited elevation has no gaps or overhang. Drops trailing columns that cannot fit. */
@@ -44,16 +45,27 @@ export function normalizeColumns(columns:LayoutColumn[],wallWidth:number):Layout
   if(!Number.isFinite(wallWidth)||wallWidth<=0)return [];
   let live=columns.slice(0,MAX_COLUMNS);
   // Keep only as many columns as the wall can seat at their minimum widths.
-  while(live.length>1&&live.reduce((n,c)=>n+COLUMN_MIN_WIDTH[c.type],0)>wallWidth)live=live.slice(0,-1);
-  if(!live.length||COLUMN_MIN_WIDTH[live[0].type]>wallWidth)return [];
-  const floor=live.map(c=>COLUMN_MIN_WIDTH[c.type]),slack=wallWidth-floor.reduce((a,b)=>a+b,0);
+  while(live.length>1&&live.reduce((n,c)=>n+columnMinimum(c),0)>wallWidth)live=live.slice(0,-1);
+  if(!live.length||columnMinimum(live[0])>wallWidth)return [];
+  const floor=live.map(columnMinimum),slack=wallWidth-floor.reduce((a,b)=>a+b,0);
   if(slack<=0)return live.map((c,i)=>({...c,width:wallWidth*floor[i]/floor.reduce((a,b)=>a+b,0)}));
   // Distribute the wall's spare width in proportion to the requested widths, so a column
   // the user deliberately widened stays proportionally wider.
   const want=live.map((c,i)=>Math.max(0,c.width-floor[i])),total=want.reduce((a,b)=>a+b,0);
-  const out=live.map((c,i)=>({...c,width:floor[i]+(total>0?slack*want[i]/total:slack/live.length)}));
-  // Absorb float drift into the last column so the widths sum to the wall exactly.
-  out[out.length-1].width=wallWidth-out.slice(0,-1).reduce((n,c)=>n+c.width,0);
+  const raw=live.map((c,i)=>floor[i]+(total>0?slack*want[i]/total:slack/live.length));
+  // Distribute rounding error evenly across all columns instead of absorbing it
+  // into the last one. This preserves proportional relationships and avoids one
+  // column taking all the float drift.
+  const sum=raw.reduce((a,b)=>a+b,0),drift=wallWidth-sum;
+  const out=live.map((c,i)=>({...c,width:raw[i]+drift/live.length}));
+  // Fine-tune: if the sum is still off by a tiny amount due to float arithmetic,
+  // distribute the remainder one column at a time (largest first) until exact.
+  let remainder=wallWidth-out.reduce((n,c)=>n+c.width,0);
+  const indices=[...out.keys()].sort((a,b)=>out[b].width-out[a].width);
+  for(let i=0;Math.abs(remainder)>1e-9&&i<out.length;i++){
+    const idx=indices[i],delta=Math.min(Math.abs(remainder),0.25)*Math.sign(remainder);
+    out[idx].width+=delta;remainder-=delta;
+  }
   return out;
 }
 export function moveColumn(columns:LayoutColumn[],id:string,toIndex:number):LayoutColumn[] {
@@ -69,7 +81,7 @@ export function resizeColumn(columns:LayoutColumn[],id:string,width:number,wallW
   const i=columns.findIndex(c=>c.id===id);if(i<0||!Number.isFinite(width))return columns;
   const partner=i+1<columns.length?i+1:i-1;if(partner<0)return normalizeColumns(columns,wallWidth);
   const pair=columns[i].width+columns[partner].width;
-  const low=COLUMN_MIN_WIDTH[columns[i].type],high=pair-COLUMN_MIN_WIDTH[columns[partner].type];
+  const low=columnMinimum(columns[i]),high=pair-columnMinimum(columns[partner]);
   if(high<low)return columns;
   // Snap first, then clamp, so snapping can never push a column under its minimum.
   const wanted=snap>0?Math.round(width/snap)*snap:width;
@@ -80,12 +92,12 @@ export function resizeColumn(columns:LayoutColumn[],id:string,width:number,wallW
  * minimum is handled by `normalizeColumns`. */
 export function retypeColumn(columns:LayoutColumn[],id:string,type:LayoutColumnType,wallWidth:number):LayoutColumn[] {
   if(!COLUMN_TYPES.includes(type))return columns;
-  return normalizeColumns(columns.map(c=>c.id===id?{...c,type,width:Math.max(c.width,COLUMN_MIN_WIDTH[type])}:c),wallWidth);
+  return normalizeColumns(columns.map(c=>c.id===id?{...c,storageItemId:undefined,type,width:Math.max(c.width,COLUMN_MIN_WIDTH[type])}:c),wallWidth);
 }
 export function addColumn(columns:LayoutColumn[],type:LayoutColumnType,atIndex:number,wallWidth:number):LayoutColumn[] {
   if(columns.length>=MAX_COLUMNS||!COLUMN_TYPES.includes(type))return columns;
   // Refuse rather than silently squeeze the wall below what the new element needs.
-  if(columns.reduce((n,c)=>n+COLUMN_MIN_WIDTH[c.type],0)+COLUMN_MIN_WIDTH[type]>wallWidth)return columns;
+  if(columns.reduce((n,c)=>n+columnMinimum(c),0)+COLUMN_MIN_WIDTH[type]>wallWidth)return columns;
   let n=0;const ids=new Set(columns.map(c=>c.id));while(ids.has(`col-new-${n}`))n++;
   const next=columns.slice();
   next.splice(Math.max(0,Math.min(next.length,atIndex)),0,{id:`col-new-${n}`,type,width:COLUMN_MIN_WIDTH[type]});
@@ -131,9 +143,10 @@ export function columnsIssue(value:unknown):string|null {
     for(let i=0;i<list.length;i++){
       const c=list[i] as Record<string,unknown>,at=`${path}[${i}]`;
       if(!c||typeof c!=='object'||Array.isArray(c))return at;
-      if(typeof c.id!=='string'||!c.id||c.id.length>80||ids.has(c.id))return at+'.id';
+      if(typeof c.id!=='string'||!c.id.trim()||c.id.length>80||ids.has(c.id))return at+'.id';
       ids.add(c.id);
       if(typeof c.type!=='string'||!COLUMN_TYPES.includes(c.type as LayoutColumnType))return at+'.type';
+      if(c.storageItemId!==undefined&&(typeof c.storageItemId!=='string'||!c.storageItemId.trim()||c.storageItemId.length>80))return at+'.storageItemId';
       if(typeof c.width!=='number'||!Number.isFinite(c.width)||c.width<1||c.width>MAX_DIMENSION)return at+'.width';
     }
   }

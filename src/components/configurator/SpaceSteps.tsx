@@ -10,9 +10,8 @@ import {
 } from '@/types/closet';
 import { Calculator, Shirt, Package, Palette, ChevronRight, ChevronLeft, Check, LayoutGrid, Sparkles } from 'lucide-react';
 
-function getFloorAreaSqFt(w: number, d: number) { return Math.round(w * d / 144); }
-
-export function getVillaFlag(w: number, d: number) { return getFloorAreaSqFt(w, d) >= 150; }
+import {getFloorAreaSqFt,getVillaFlag} from '@/lib/spaceScale';
+export {getVillaFlag} from '@/lib/spaceScale';
 
 function getSpaceType(sqft: number): string {
   if (sqft < 20)  return 'Reach-in';

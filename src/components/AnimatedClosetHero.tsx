@@ -62,7 +62,6 @@ export function AnimatedClosetHero() {
       <svg
         viewBox="0 0 400 300"
         className="w-full h-auto"
-        style={{ filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.08))' }}
       >
         <defs>
           {/* Wood grain pattern */}
@@ -409,19 +408,14 @@ export function AnimatedClosetHero() {
 
       {/* Drawing indicator */}
       {isDrawing && (
-        <motion.div
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 0 }}
-          transition={{ delay: 3, duration: 0.5 }}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 text-sm text-taupe-400"
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4 }}
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 text-[11px] uppercase tracking-[0.24em] text-taupe-400"
         >
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-            className="w-4 h-4 border-2 border-taupe-300 border-t-transparent rounded-full"
-          />
-          Drawing elevation...
-        </motion.div>
+          Drawing elevation
+        </motion.p>
       )}
     </div>
   );

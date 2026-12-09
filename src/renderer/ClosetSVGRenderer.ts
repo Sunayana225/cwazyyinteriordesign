@@ -1,10 +1,13 @@
 import { storageSymbol } from './StorageSymbol';
+import {ceilingAt} from '@/lib/elevationEnvelope';
+import {placeElevationCallouts,type ElevationCallout} from '@/lib/elevationCallouts';
 import { dimensionColumns, rightHeightChain } from '@/lib/elevationDimensions';
 import { footwearSymbol } from './FootwearSymbol';
 import { garmentSymbol } from './GarmentSymbol';
 import { faceDetails, CABINET_STYLES } from '@/lib/cabinetStyle';
 import { formatInches, HARDWARE, escapeHTML } from '@/lib/design';
-import { drawerKey } from '@/lib/drawers';
+import { drawerKey,closedFrontDrawerIds } from '@/lib/drawers';
+import {cabinetFittingElevation} from './CabinetFittingGeometry';
 ﻿import { ClosetLayout, ClosetZone, UserPreferences } from '@/types/closet';
 
 interface RenderOptions {
@@ -59,6 +62,8 @@ export class ClosetSVGRenderer {
     if (_voidIn > 24) {
       this.MT = 66 + clamp(Math.round(_voidIn * this.scale * 0.5), 36, 90);
     }
+    const levels=new Set(this.layout.zones.flatMap(zone=>zone.rods??[]).map(rod=>Math.round(rod.height))).size+3;
+    this.MT=Math.max(this.MT,45+levels*28-this.cH);
   }
 
   // ── Effective draw height ────────────────────────────────────────────────
@@ -164,10 +169,13 @@ export class ClosetSVGRenderer {
       `</defs>`,
       `<rect width="${this.totalW}" height="${this.totalH}" fill="#f8f4ef"/>`,
       this.renderShell(),
+      this.renderMeasuredWindows(),
       this.renderZoneContents(),
       this.renderTopShelf(),
+      `<g transform="translate(${this.ML} ${this.MT}) scale(${this.scale})">${this.layout.zones.filter(z=>z.front||z.fitting).map(z=>cabinetFittingElevation(z,this.drawH)).join('')}</g>`,
       this.renderDimensions(),
       this.renderLabels(),
+      this.options.showLabels?this.layout.zones.filter(z=>z.userLabel).map(z=>{const size=Math.max(5,Math.min(10,z.height*this.scale*.3)),width=Math.max(1,z.width*this.scale-8);return `<text data-cupboard-label="true" x="${this.cx(z.x+z.width/2)}" y="${this.cy(z.y+z.height/2)}" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-size="${size}"${z.userLabel!.length*size*.6>width?` textLength="${width}" lengthAdjust="spacingAndGlyphs"`:''} fill="#3f2d1c" stroke="#fff9ee" stroke-width="1" paint-order="stroke">${escapeHTML(z.userLabel!)}</text>`;}).join(''):'',
       this.renderTitleBlock(),
       this.renderDrawerTargets(),
       this.options.interactiveDrawers?this.layout.zones.map((z,i)=>`<rect data-zone-index="${i}" x="${this.cx(z.x)}" y="${this.cy(z.y+z.height)}" width="${z.width*this.scale}" height="${z.height*this.scale}" fill="none" stroke="none" pointer-events="none"/>`).join(''):'',
@@ -179,9 +187,11 @@ export class ClosetSVGRenderer {
   // ── SVG defs (patterns + filter) ─────────────────────────────────────────
   private renderDrawerTargets(): string {
     if (!this.options.interactiveDrawers) return '';
+    const blocked=closedFrontDrawerIds(this.layout);
     return this.layout.zones.flatMap((zone,zi)=>(zone.drawers??[]).map((drawer,di)=>{
       const pad=Math.max(this.scale*.75,3),x=this.cx(zone.x)+pad,y=this.cy(drawer.position+drawer.height)+1.5;
-      const id=drawerKey(this.layout.walls[0]?.wallId??'back',zi,di);
+      const id=drawerKey(this.layout.walls[0]?.wallId??'back',zi,di,zone.elementId);
+      if(blocked.has(id))return '';
       return `<rect data-drawer-id="${id}" role="button" tabindex="0" aria-label="Design drawer ${di+1} compartments" x="${x}" y="${y}" width="${zone.width*this.scale-2*pad}" height="${drawer.height*this.scale-3}" fill="transparent" style="cursor:pointer"><title>Click to design drawer compartments</title></rect>`;
     })).join('');
   }
@@ -221,10 +231,17 @@ export class ClosetSVGRenderer {
   // ── Structural shell ──────────────────────────────────────────────────────
 
   private renderShell(): string {
+    if(this.layout.zones.length&&this.layout.zones.every(z=>z.frontOnly))return '';
     const x0     = this.cx(0);
     const x1     = this.cx(this.layout.dimensions.width);
     const yTop   = this.cy(this.drawH);          // top of unit (= top of frame)
     const yFloor = this.cy(0);
+    const profile=this.layout.planning?.walls?.[this.layout.walls[0]?.wallId]?.ceilingProfile;
+    if(profile?.length){
+      const offsets=[0,...profile.map(point=>point.offset).filter(x=>x>0&&x<this.layout.dimensions.width),this.layout.dimensions.width];
+      const points=[[x0,yFloor],...offsets.map(x=>[this.cx(x),this.cy(clamp(ceilingAt(profile,x,this.drawH),0,this.drawH))]),[x1,yFloor]];
+      return `<polygon data-ceiling-profile="true" points="${points.map(point=>point.join(',')).join(' ')}" fill="#f5f0eb" stroke="#2A2520" stroke-width="3.5"><title>Measured ceiling profile; cabinetry stays below each module's lowest ceiling point</title></polygon>`;
+    }
     // Panel thickness — 3/4" in drawing units
     const ph = Math.max(this.scale * 0.75, 4);
     const TOE_KICK_IN = 3; // inches
@@ -312,7 +329,18 @@ export class ClosetSVGRenderer {
 
   // ── Full-width top shelf ──────────────────────────────────────────────────
 
+  private renderMeasuredWindows():string {
+    const wall=this.layout.walls[0];
+    return (this.layout.planning?.windows??[]).filter(window=>window.wall===wall?.wallId).map(window=>{
+      const left=Math.max(0,window.offset),right=Math.min(this.layout.dimensions.width,window.offset+window.width),bottom=Math.max(0,window.sill),top=Math.min(this.drawH,window.sill+window.height);
+      if(right<=left||top<=bottom)return '';
+      return `<rect data-elevation-window="${escapeHTML(window.id)}" x="${this.cx(left)}" y="${this.cy(top)}" width="${(right-left)*this.scale}" height="${(top-bottom)*this.scale}" fill="#d9edf3" fill-opacity=".8" stroke="#287a96" stroke-width="1"><title>${escapeHTML(window.label||'Measured window')}: sill ${window.sill} in; height ${window.height} in</title></rect>`;
+    }).join('');
+  }
+
   private renderTopShelf(): string {
+    if(this.layout.zones.length&&this.layout.zones.every(z=>z.frontOnly))return '';
+    if(this.layout.planning?.windowStrategy==='fit-around'||this.layout.planning?.walls?.[this.layout.walls[0]?.wallId]?.ceilingProfile?.length)return '';
     const x0   = this.cx(0);
     const yTop = this.cy(this.drawH);  // top of unit frame
     // 3/4" shelf thickness rendered as a filled panel rect
@@ -328,15 +356,18 @@ export class ClosetSVGRenderer {
   // ── Zone dispatch ────────────────────────────────────────────────────────
 
   private renderZoneContents(): string {
-    const zones = this.layout.zones;
+    const zones = this.layout.zones.filter(z=>!z.frontOnly);
     if (!zones.length) return '';
 
     let out = '\n  <!-- ═══ ZONES ═══ -->';
+    const banded=this.layout.planning?.windowStrategy==='fit-around'||!!this.layout.planning?.walls?.[this.layout.walls[0]?.wallId]?.ceilingProfile?.length;
+    if(banded)for(const zone of zones)for(const edge of [zone.x,zone.x+zone.width])out+=`<rect x="${this.cx(edge)-this.scale*.375}" y="${this.cy(zone.y+zone.height)}" width="${this.scale*.75}" height="${zone.height*this.scale}" fill="${this.wood.panel}" stroke="${this.wood.edge}" stroke-width=".6"/>`;
 
     // Inter-column vertical dividers — 3/4" thick filled panels (structural elements)
     const seenX = new Set<number>();
     const dvThick = Math.max(this.scale * 0.75, 3.5); // 3/4" drawn thick
     for (const zone of zones) {
+      if(banded)break;
       if (zone.x <= 0 || seenX.has(zone.x)) continue;
       seenX.add(zone.x);
       const dvX = this.cx(zone.x);
@@ -465,7 +496,7 @@ export class ClosetSVGRenderer {
 
       // Purpose label
       if (this.options.showLabels && drawer.purpose !== 'folded' && drawerH > 30) {
-        out += `\n  <text x="${midX}" y="${svgTop + clamp(drawerH * 0.25, 8, 14)}" text-anchor="middle" font-size="6" fill="${this.wood.dark}" opacity="0.65" letter-spacing="0.9" font-family="'Helvetica Neue',Arial,sans-serif">${drawer.purpose.toUpperCase()}</text>`;
+        out += `\n  <text x="${midX}" y="${svgTop + clamp(drawerH * 0.25, 8, 14)}" text-anchor="middle" font-size="6" fill="${this.wood.dark}" opacity="0.65" letter-spacing="0.9" font-family="'Helvetica Neue',Arial,sans-serif">${escapeHTML(drawer.purpose.toUpperCase())}</text>`;
       }
     }
 
@@ -538,7 +569,7 @@ export class ClosetSVGRenderer {
       const targetHeight={boots:18,heels:5,sneakers:4,flats:2.5}[shelf.purpose]??3;
       const shoeHeight=Math.min(targetHeight*this.scale,Math.max(0,bayH-15));
       for(let p=0;p<count;p++)out+=footwearSymbol(shelf.purpose,zx+6+p*slot+(slot-shoeWidth)/2,shelfY-.8,shoeWidth,shoeHeight);
-      if(this.options.showLabels&&bayH>26)out+=`<text x="${zx+zw/2}" y="${bayTopY+11}" text-anchor="middle" font-size="7" fill="#666159" letter-spacing=".4">${shelf.purpose.toUpperCase()}</text>`;
+      if(this.options.showLabels&&bayH>26)out+=`<text x="${zx+zw/2}" y="${bayTopY+11}" text-anchor="middle" font-size="7" fill="#666159" letter-spacing=".4">${escapeHTML(shelf.purpose.toUpperCase())}</text>`;
 
     }
 
@@ -647,6 +678,7 @@ export class ClosetSVGRenderer {
 
     // ── AFF annotations (right side — leader style) ───────────────────────
     const rx = x1 + 12;
+    const callouts:ElevationCallout[]=[];
     // When room is taller than unit, label unit top as T.O. UNIT — ceiling is noted separately
     const isTruncated = roomH > H + 1;
     if (isTruncated) {
@@ -658,17 +690,17 @@ export class ClosetSVGRenderer {
         font-family="'Helvetica Neue',Arial,sans-serif">+${toFtIn(roomH)} A.F. ROOM CLG.</text>
   <text x="${rx + 6}" y="${yCeiling + 20}" font-size="6.5" fill="#888"
         font-family="'Helvetica Neue',Arial,sans-serif">UNIT HT. ${toFtIn(H)}</text>`;
-      out += this.affAnnotation(rx, yTop, `+${toFtIn(H)} A.F.F.`, 'T.O. UNIT', true);
+      callouts.push({y:yTop,main:`+${toFtIn(H)} A.F.F.`,sub:'T.O. UNIT',above:true});
     } else {
-      out += this.affAnnotation(rx, yTop,   `+${toFtIn(H)} A.F.F.`,  'T.O. CEILING',  true);
+      callouts.push({y:yTop,main:`+${toFtIn(H)} A.F.F.`,sub:'T.O. CEILING',above:true});
     }
-    out += this.affAnnotation(rx, yFloor, `+0'-0" A.F.F.`,          'FINISH FLOOR',  false);
+    callouts.push({y:yFloor,main:`+0'-0" A.F.F.`,sub:'FINISH FLOOR',above:false});
 
     // Toe kick at 3" AFF — use above=true so text rises into the toe kick zone
     // rather than colliding downward with the FINISH FLOOR label (Issue 08).
     const TOE_KICK_IN = 3;
     const yToe = this.cy(TOE_KICK_IN);
-    out += this.affAnnotation(rx, yToe, `+3" A.F.F.`, 'TOE KICK', true);
+    callouts.push({y:yToe,main:`+3" A.F.F.`,sub:'TOE KICK',above:true});
 
     // Rod heights — label each unique rod with AFF leader
     const seenRod = new Set<number>();
@@ -678,10 +710,12 @@ export class ClosetSVGRenderer {
         const k = Math.round(rod.height);
         if (seenRod.has(k)) continue;
         seenRod.add(k);
-        const rodLabel = rod.purpose.includes('lower') ? `${toFtIn(k)} A.F.F.` : `${toFtIn(k)} A.F.F.`;
-        out += this.affAnnotation(rx, this.cy(rod.height), rodLabel, rod.purpose.toUpperCase(), false);
+        const rodLabel = `${toFtIn(k)} A.F.F.`;
+        callouts.push({y:this.cy(rod.height),main:rodLabel,sub:rod.purpose.toUpperCase(),above:false});
       }
     }
+
+    for(const entry of placeElevationCallouts(callouts))out+=this.affAnnotation(rx,entry.y,entry.main,entry.sub,entry.above,entry.labelY);
 
     // ── Shoe shelf spacing — small internal dims inside shoe section ───────
     for (const zone of this.layout.zones) {
@@ -757,16 +791,17 @@ export class ClosetSVGRenderer {
         transform="rotate(-90 ${x} ${my})">${text}</text>`;
   }
 
-  private affAnnotation(x: number, svgY: number, main: string, sub: string, above: boolean): string {
-    const ty = above ? svgY - 5 : svgY - 3;
-    const sy = above ? svgY - 14 : svgY + 9;
+  private affAnnotation(x: number, svgY: number, main: string, sub: string, above: boolean,labelY=svgY): string {
+    const ty = above ? labelY - 5 : labelY - 3;
+    const sy = above ? labelY - 14 : labelY + 9;
     // Rule 3.4: all 5 SVG text attrs explicit; Rule 1.1: leader + text use dim notation weight
     return `
-  <line x1="${x - 6}" y1="${svgY}" x2="${x + 4}" y2="${svgY}" stroke="#5A5550" stroke-width="0.6"/>
+  <g data-aff-callout="${escapeHTML(sub)}">
+  <polyline points="${x-6},${svgY} ${x},${svgY} ${x+4},${labelY}" fill="none" stroke="#5A5550" stroke-width="0.6"/>
   <text x="${x + 6}" y="${ty}" font-size="8" font-weight="600" fill="#5A5550"
-        font-family="'Helvetica Neue',Arial,sans-serif" dominant-baseline="auto">${main}</text>
+        font-family="'Helvetica Neue',Arial,sans-serif" dominant-baseline="auto">${escapeHTML(main)}</text>
   ${sub ? `<text x="${x + 6}" y="${sy}" font-size="6.5" fill="#888"
-        font-family="'Helvetica Neue',Arial,sans-serif" dominant-baseline="auto">${sub}</text>` : ''}`;
+        font-family="'Helvetica Neue',Arial,sans-serif" dominant-baseline="auto">${escapeHTML(sub)}</text>` : ''}</g>`;
   }
 
   // ── Zone labels ───────────────────────────────────────────────────────────

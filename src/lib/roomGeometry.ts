@@ -1,5 +1,12 @@
+import {segmentCirculation} from './segmentCirculation';
+import {placedInOutline} from './wallSegments';
+import {constraintReport} from './constraintReport';
+import {configuredDoors} from './doorSettings';
+import {rectInOutline} from './roomOutline';
+import {accessReport} from './accessPlanning';
 import type { ClosetLayout, PlanningOptions } from '@/types/closet';
 import { overlaps, wallFootprint, storageFootprints, storageObstacleConflicts } from './planning';
+import {ceilingMinimum} from './elevationEnvelope';
 
 export interface Rect {x:number;y:number;width:number;depth:number;}
 export const roomSize=(layout:ClosetLayout)=>({width:layout.roomDimensions?.roomWidth??layout.dimensions.width,depth:layout.roomDimensions?.roomDepth??layout.dimensions.depth});
@@ -21,53 +28,30 @@ export function roomIssues(layout:ClosetLayout):RoomIssue[]{
   });
   return issues;
 }
-type Door=NonNullable<PlanningOptions['door']>;
-/** Same clockwise wall origins as the floor-plan door drawing. */
-export function doorTransform(door:Door,room:{width:number;depth:number}){
-  return door.wall==='front'?`translate(0 ${room.depth})`:door.wall==='back'?`translate(${room.width} 0) rotate(180)`:door.wall==='left'?'rotate(90)':`translate(${room.width} ${room.depth}) rotate(-90)`;
-}
-export function doorLocalRect(rect:Rect,door:Door,room:{width:number;depth:number}):Rect{
-  const point=(x:number,y:number)=>{
-    const [s,t]=door.wall==='front'?[x,room.depth-y]:door.wall==='back'?[room.width-x,y]:door.wall==='left'?[y,x]:[room.depth-y,room.width-x];
-    return {x:(s-door.offset-(door.hinge==='right'?door.width:0))*(door.hinge==='right'?-1:1),y:t*(door.swing==='out'?-1:1)};
-  };
-  const a=point(rect.x,rect.y),b=point(rect.x+rect.width,rect.y+rect.depth);
-  return{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),depth:Math.abs(a.y-b.y)};
-}
-function gap(a:Rect,b:Rect){return Math.hypot(Math.max(0,a.x-b.x-b.width,b.x-a.x-a.width),Math.max(0,a.y-b.y-b.depth,b.y-a.y-a.depth));}
-/** Exact distance to a quarter disk: the radial arc and its two straight edges. */
-export function sectorDistance(rect:Rect,radius:number):number{
-  const lines=Math.min(gap(rect,{x:0,y:0,width:radius,depth:0}),gap(rect,{x:0,y:0,width:0,depth:radius}));
-  if(rect.x+rect.width<0||rect.y+rect.depth<0)return lines;
-  return Math.min(lines,Math.max(0,Math.hypot(Math.max(0,rect.x),Math.max(0,rect.y))-radius));
-}
-/** One clearance predicate for both diagnostics and proposed object positions. */
-export function doorDistance(rect:Rect,door:Door,room:{width:number;depth:number}):number{
-  const local=doorLocalRect(rect,door,room);
-  return door.check==='sector'?sectorDistance(local,door.width):gap(local,{x:0,y:0,width:door.width,depth:door.width});
-}
-function doorEnvelope(door:Door,room:{width:number;depth:number}):Rect{
-  const point=(x:number,y:number)=>{
-    const s=door.offset+(door.hinge==='right'?door.width-x:x),t=y*(door.swing==='out'?-1:1);
-    return door.wall==='front'?{x:s,y:room.depth-t}:door.wall==='back'?{x:room.width-s,y:t}:door.wall==='left'?{x:t,y:s}:{x:room.width-t,y:room.depth-s};
-  };
-  const a=point(0,0),b=point(door.width,door.width);
-  return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),depth:Math.abs(a.y-b.y)};
-}
-export function doorAssessment(layout:ClosetLayout){
-  const door=layout.planning?.door,room=roomSize(layout);
+export {doorTransform,doorLocalRect,sectorDistance,doorDistance} from './doorGeometry';
+import {doorDistance,doorEnvelope} from './doorGeometry';
+function assessDoor(layout:ClosetLayout,door:PlanningOptions['door']){
+  const room=roomSize(layout);
   if(!door)return {conflicts:[] as string[],clearance:null as number|null,obstacleClearance:null as number|null,closestPair:null as string|null,outside:false};
   const distance=(r:Rect)=>doorDistance(r,door,room);
   const storage=storageFootprints(layout),objects=[...storage,...(layout.planning?.obstacles??[]).map(o=>({...o,label:o.label||'Unnamed obstacle'}))];
   const closest=objects.map(o=>({label:o.label,distance:distance(o)})).sort((a,b)=>a.distance-b.distance)[0],obstacles=layout.planning?.obstacles??[];
   return {obstacleClearance:obstacles.length?Math.min(...obstacles.map(distance)):null,closestPair:closest?`Door and ${closest.label} (${closest.distance.toFixed(2)} in)`:null,conflicts:Array.from(new Set(objects.filter(o=>distance(o)<=.00001).map(o=>o.label))),clearance:storage.length?Math.min(...storage.map(distance)):null,outside:door.offset+door.width>(['front','back'].includes(door.wall)?room.width:room.depth)};
 }
+export function doorAssessment(layout:ClosetLayout){
+ const doors=configuredDoors(layout.planning);if(doors.length<=1)return assessDoor(layout,doors[0]);
+ const swingPairs=doors.flatMap((door,index)=>doors.slice(index+1).filter(other=>overlaps(doorEnvelope(door,roomSize(layout)),doorEnvelope(other,roomSize(layout)))).map(other=>`Conservative door swing envelopes overlap: ${door.label} / ${other.label}`));
+ const reports=doors.map(door=>({door,report:assessDoor(layout,door)}));const min=(key:'clearance'|'obstacleClearance')=>{const values=reports.map(row=>row.report[key]).filter((n):n is number=>n!==null);return values.length?Math.min(...values):null;};
+ const closest=reports.filter(row=>row.report.clearance!==null).sort((a,b)=>(a.report.clearance??Infinity)-(b.report.clearance??Infinity))[0];
+ return {conflicts:[...swingPairs,...reports.flatMap(({door,report})=>report.conflicts.map(label=>`${door.label}: ${label}`))],outside:reports.some(row=>row.report.outside),clearance:min('clearance'),obstacleClearance:min('obstacleClearance'),closestPair:closest?`${closest.door.label}: ${closest.report.closestPair}`:null};
+}
 export function circulation(layout:ClosetLayout){
+  if(layout.planning?.wallSegments?.length){const route=segmentCirculation(layout),aisles=[{name:route.status==='demonstrated'?'Conservative entry-to-storage route':route.status==='unverified-no-entry'?'Route unverified: configure an entry door':'Target route not demonstrated; review access',width:route.status==='demonstrated'?route.target:0}];return {aisles,narrowest:aisles[0],route};}
   const room=roomSize(layout),boxes=layout.walls.filter(w=>w.zones.length).map(w=>wallFootprint(w,layout));
-  const depth=(...ids:string[])=>Math.max(0,...boxes.filter(b=>ids.includes(b.wallId)).map(b=>b.wallId==='back'?b.depth:b.width));
+  const depth=(...ids:string[])=>Math.max(0,...boxes.filter(b=>ids.includes(b.wallId)).map(b=>b.wallId==='back'?b.y+b.depth:['left','corridor-a'].includes(b.wallId)?b.x+b.width:room.width-b.x));
   const left=depth('left','corridor-a'),right=depth('right','corridor-b'),back=depth('back'),island=boxes.find(b=>b.wallId==='island-unit');
   const aisles=island?[{name:'Left of island',width:island.x-left},{name:'Right of island',width:room.width-right-island.x-island.width},{name:'Behind island',width:island.y-back},{name:'In front of island',width:room.depth-island.y-island.depth}]:[{name:'Between side storage',width:room.width-left-right},{name:'In front of back storage',width:room.depth-back}];
-  return {aisles,narrowest:aisles.reduce((a,b)=>a.width<=b.width?a:b)};
+  return {aisles,narrowest:aisles.reduce((a,b)=>a.width<=b.width?a:b),route:undefined};
 }
 export function islandRequirement(layout:ClosetLayout){
   const d=(id:Parameters<typeof wallFootprint>[0]['wallId'])=>layout.planning?.walls?.[id]?.depth??layout.dimensions.depth,target=layout.planning?.clearanceTarget??36;
@@ -76,18 +60,29 @@ export function islandRequirement(layout:ClosetLayout){
 export function obstacleSuggestions(layout:ClosetLayout,id:string):Array<{x:number;y:number}>{
   const o=layout.planning?.obstacles?.find(v=>v.id===id);if(!o||o.mobility!=='movable')return [];
   const room=roomSize(layout),blocked=[...storageFootprints(layout),...(layout.planning?.obstacles??[]).filter(v=>v.id!==id)];
-  const door=layout.planning?.door;
-  const clear=(r:Rect)=>r.x>=0&&r.y>=0&&r.x+r.width<=room.width&&r.y+r.depth<=room.depth&&!blocked.some(b=>overlaps(r,b))&&(!door||doorDistance(r,door,room)>.00001);
+  const doors=configuredDoors(layout.planning);
+  const clear=(r:Rect)=>r.x>=0&&r.y>=0&&r.x+r.width<=room.width&&r.y+r.depth<=room.depth&&!blocked.some(b=>overlaps(r,b))&&doors.every(door=>doorDistance(r,door,room)>.00001)&&(!layout.planning?.roomOutline||rectInOutline(r,layout.planning.roomOutline));
   if(clear(o))return [];
-  const envelope=door?doorEnvelope(door,room):null;
+  const envelopes=doors.map(door=>doorEnvelope(door,room));
   // Stand off the door boundary by one input increment: touching its sweep is a conflict.
-  const xs=Array.from(new Set([0,o.x,room.width-o.width,...blocked.flatMap(b=>[b.x-o.width,b.x+b.width]),...(envelope?[envelope.x-o.width-.125,envelope.x+envelope.width+.125]:[])]));
-  const ys=Array.from(new Set([0,o.y,room.depth-o.depth,...blocked.flatMap(b=>[b.y-o.depth,b.y+b.depth]),...(envelope?[envelope.y-o.depth-.125,envelope.y+envelope.depth+.125]:[])]));
+  const xs=Array.from(new Set([0,o.x,room.width-o.width,...blocked.flatMap(b=>[b.x-o.width,b.x+b.width]),...envelopes.flatMap(envelope=>[envelope.x-o.width-.125,envelope.x+envelope.width+.125])]));
+  const ys=Array.from(new Set([0,o.y,room.depth-o.depth,...blocked.flatMap(b=>[b.y-o.depth,b.y+b.depth]),...envelopes.flatMap(envelope=>[envelope.y-o.depth-.125,envelope.y+envelope.depth+.125])]));
   return xs.flatMap(x=>ys.map(y=>({x,y}))).filter(p=>clear({...o,...p})).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y)).slice(0,3);
 }
 
-export function ceilingWarnings(layout:ClosetLayout){return layout.walls.flatMap(w=>{const ceiling=layout.planning?.walls?.[w.wallId]?.ceilingHeight;if(ceiling===undefined)return [];const top=Math.max(0,...w.zones.map(z=>z.y+z.height));return top>ceiling?[`${w.label}: generated storage reaches ${top.toFixed(2)} in, ${(top-ceiling).toFixed(2)} in above the measured ceiling note.`]:[];});}
+export function ceilingWarnings(layout:ClosetLayout){return layout.walls.flatMap(w=>{
+  const options=layout.planning?.walls?.[w.wallId],ceiling=options?.ceilingHeight,top=Math.max(0,...w.zones.map(z=>z.y+z.height));
+  const warnings=ceiling!==undefined&&top>ceiling?[`${w.label}: generated storage reaches ${top.toFixed(2)} in, ${(top-ceiling).toFixed(2)} in above the measured ceiling note.`]:[];
+  const profile=options?.ceilingProfile;
+  if(profile?.length){
+    if(profile.some(point=>point.offset>w.width||point.height>(ceiling??layout.dimensions.height)))warnings.push(`${w.label}: ceiling profile extends beyond the measured wall envelope.`);
+    if(w.zones.some(zone=>zone.y+zone.height>ceilingMinimum(profile,zone.x,zone.x+zone.width,ceiling??layout.dimensions.height)+.00001))warnings.push(`${w.label}: storage intersects the measured ceiling profile.`);
+  }
+  return warnings;
+});}
+export function windowStorageConflicts(layout:ClosetLayout){return (layout.planning?.windows??[]).filter(window=>layout.walls.find(w=>w.wallId===window.wall)?.zones.some(zone=>zone.x<window.offset+window.width-.00001&&zone.x+zone.width>window.offset+.00001&&zone.y<window.sill+window.height-.00001&&zone.y+zone.height>window.sill+.00001)).map(window=>`Storage intersects window ${window.label||window.id}.`);}
+export function outlineConflicts(layout:ClosetLayout){const outline=layout.planning?.roomOutline;if(!outline)return [];const room=roomSize(layout);return [...(outline.some(point=>point.x>room.width||point.y>room.depth)?['Measured room boundary extends beyond the room dimensions.']:[]),...storageFootprints(layout).filter(box=>{const wall=layout.walls.find(w=>w.wallId===box.wallId);if(wall?.placement)return wall.zones.some(z=>!placedInOutline(wall.placement!,z.x,0,z.width,wall.unitDepth,outline));return !rectInOutline(box,outline);}).map(box=>`${box.label}: storage extends outside the measured room boundary.`),...(layout.planning?.obstacles??[]).filter(box=>!rectInOutline(box,outline)).map(box=>`${box.label}: obstacle extends outside the measured room boundary.`)];}
 export function alternativeIssues(layout:ClosetLayout){
-  const door=doorAssessment(layout),groups:Record<string,string[]>={aisles:layout.aisleWarnings,storage:storageObstacleConflicts(layout),door:[...door.conflicts,...(door.outside?['Opening extends beyond wall']:[])],room:roomIssues(layout).map(v=>v.message),ceiling:ceilingWarnings(layout)};return Object.entries(groups).filter(([,messages])=>messages.length);
+  const door=doorAssessment(layout),groups:Record<string,string[]>={validation:constraintReport(layout).errors.map(result=>result.message),outline:outlineConflicts(layout),access:accessReport(layout).conflicts,aisles:layout.aisleWarnings,storage:storageObstacleConflicts(layout),door:[...door.conflicts,...(door.outside?['Opening extends beyond wall']:[])],room:roomIssues(layout).map(v=>v.message),ceiling:ceilingWarnings(layout),windows:windowStorageConflicts(layout)};return Object.entries(groups).filter(([,messages])=>messages.length);
 }
 

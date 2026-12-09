@@ -1,0 +1,802 @@
+[
+  {
+    "id": "NEXT-001",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Reuse instance vertex bindings",
+    "acceptance": "Three consecutive draws configure eight attributes once, with identical instance counts.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-002",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Pin the per-vertex position attribute",
+    "acceptance": "Attribute zero remains per-vertex in the instanced shader.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-003",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Preserve browsers without vertex arrays",
+    "acceptance": "Missing extension and allocation failure render through the complete manual binding path.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-004",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Clean up private GPU state on errors",
+    "acceptance": "Thrown draw unbinds the private array and disposal releases it.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-005",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Cache finished geometry separately from selection",
+    "acceptance": "679-part selection updates produce identical full SVG with lower measured CPU generation cost.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-006",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Invalidate cached geometry for visual changes",
+    "acceptance": "Camera, lighting, material, visibility, prefix and drawing-style variants equal fresh rendering.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-007",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Retain finished SVG nodes on selection",
+    "acceptance": "Original model and face nodes stay connected through two selection changes.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-008",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Suspend finished geometry during GPU dragging",
+    "acceptance": "Completed model stays connected but hidden during a gesture.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-009",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Restore unchanged drawings after gestures",
+    "acceptance": "No-op release reveals the original model without replacement.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-010",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Mount enlarged drawings on demand",
+    "acceptance": "Closed dialog contains no SVG; opening creates exactly one drawing.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-011",
+    "area": "Rendering",
+    "priority": "P0",
+    "improvement": "Memoize SVG namespace work",
+    "acceptance": "Zoom and ruler-only state updates reuse namespaced markup for unchanged source SVG.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-012",
+    "area": "Architectural sheets",
+    "priority": "P0",
+    "improvement": "Center fitted paper on a neutral surface",
+    "acceptance": "Fitted sheet center matches viewport center within two pixels.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-013",
+    "area": "Architectural sheets",
+    "priority": "P0",
+    "improvement": "Preserve zoom anchors across fitted and scrollable views",
+    "acceptance": "The same model point remains under the anchor across the 100 percent boundary.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-014",
+    "area": "Architectural sheets",
+    "priority": "P0",
+    "improvement": "Align rulers with centered paper",
+    "acceptance": "Ruler positions include the exact paper offset at fitted zoom.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-015",
+    "area": "Architectural sheets",
+    "priority": "P0",
+    "improvement": "Restore enlarged-sheet scroll position",
+    "acceptance": "Close and reopen restore pan offsets at unchanged zoom, including keyboard dismissal.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-016",
+    "area": "Architectural sheets",
+    "priority": "P0",
+    "improvement": "Release closed-dialog gesture work",
+    "acceptance": "Closing removes the enlarged SVG and cancels pending pinch and scroll restoration.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-017",
+    "area": "Rendering qualification",
+    "priority": "P0",
+    "improvement": "Measure full interaction tasks",
+    "acceptance": "Record long tasks and event-to-next-paint separately from GPU submission time on heavy fixtures.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-018",
+    "area": "Rendering qualification",
+    "priority": "P0",
+    "improvement": "Audit repeated large-scene sessions",
+    "acceptance": "Run edit, cancel, reopen and resize cycles; retain every timing failure and memory sample.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-019",
+    "area": "Rendering qualification",
+    "priority": "P0",
+    "improvement": "Measure physical Android performance",
+    "acceptance": "Record device, browser, thermal state and frame traces for the same heavy fixtures.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-020",
+    "area": "Rendering qualification",
+    "priority": "P0",
+    "improvement": "Measure physical iPhone performance",
+    "acceptance": "Record device, browser, thermal state and frame traces without substituting desktop emulation.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-021",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Audit cross-wall group placement",
+    "acceptance": "Offsets and locks survive transfers between differently oriented walls with one undo.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-022",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Improve edge-near touch targeting",
+    "acceptance": "Adjacent small compartments can be selected at mobile zoom without selecting a neighbour.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-023",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Clarify conflicting resize constraints",
+    "acceptance": "Show the active minimum, maximum or hardware limit before a resize is committed.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-024",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Audit group scale pivots",
+    "acceptance": "Opposite anchor remains fixed for each supported group resize handle.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-025",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Preserve selection through replacement",
+    "acceptance": "Editing a fitting keeps the intended element selected after geometry regeneration.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-026",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Audit keyboard selection order",
+    "acceptance": "Tab and spatial navigation remain predictable across hidden walls and locked elements.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-027",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Preview multi-wall drop destinations",
+    "acceptance": "Destination wall and available envelope are visible before release.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-028",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Improve alignment-guide stability",
+    "acceptance": "Guides do not flicker between near-equal candidates under sub-pixel pointer movement.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-029",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Audit snap hysteresis",
+    "acceptance": "A snapped edge releases predictably without oscillation near its threshold.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-030",
+    "area": "Direct editing",
+    "priority": "P0",
+    "improvement": "Audit gesture interruptions",
+    "acceptance": "Orientation, visibility loss, Escape and pointer cancellation each leave one consistent draft/history state.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-031",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Audit mirror rendering across cameras",
+    "acceptance": "Mirror panels remain distinct from clear glass in all lighting modes and exports.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-032",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Refine translucent edge contrast",
+    "acceptance": "Glass edges stay readable against light and dark cabinetry without hiding interiors.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-033",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Audit close-up hardware detail",
+    "acceptance": "Handles, hinges and runners remain identifiable at inspection zoom.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-034",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Coordinate material samples and model tones",
+    "acceptance": "Displayed material chips match the selected renderer palette and named finish.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-035",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Audit presentation framing for irregular rooms",
+    "acceptance": "All solids and labels fit across camera presets without enormous empty margins.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-036",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Improve dense-model label placement",
+    "acceptance": "Labels avoid cabinetry and each other in heavy multi-wall views.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-037",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Audit exploded assembly readability",
+    "acceptance": "Separation never implies physical room clearance or hides required joints.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-038",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Improve section-cut clarity",
+    "acceptance": "Cut surfaces, opening height and hidden upper components are visually distinct.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-039",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Audit reduced-motion presentation",
+    "acceptance": "Camera transitions respect reduced motion while maintaining final framing.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-040",
+    "area": "Luxury views",
+    "priority": "P1",
+    "improvement": "Refine empty and underspecified scenes",
+    "acceptance": "Incomplete measurements produce a useful architectural shell and clear next action.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-041",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Audit diagonal opening dimensions",
+    "acceptance": "Window and door offsets use surveyed wall coordinates rather than bounding-box axes.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-042",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Separate projected storage from clear floor",
+    "acceptance": "Legend explicitly distinguishes elevated storage projection from occupiable floor area.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-043",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Improve dimension-line collision handling",
+    "acceptance": "Dimensions and text remain legible in narrow, recessed and angled rooms.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-044",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Audit true polygon clearance labels",
+    "acceptance": "Irregular-room labels do not present bounding-room gaps as verified walking clearance.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-045",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Coordinate elevation reference identifiers",
+    "acceptance": "Every plan reference resolves to the same labelled elevation in exported sets.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-046",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Audit service envelope overlap styling",
+    "acceptance": "Door, drawer and mechanism sweeps remain distinguishable in all three finishes.",
+    "status": "complete"
+  },
+  {
+    "id": "NEXT-047",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Improve multi-door annotation layout",
+    "acceptance": "Labels for several doors fit without overlapping the title block or boundary schedule.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-048",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Audit print-scale metadata",
+    "acceptance": "Graphic scales, paper scaling notes and units remain consistent in SVG and PDF.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-049",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Improve large-sheet navigation",
+    "acceptance": "Keyboard panning, focus indication and fitted view work at 400 percent browser zoom.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-050",
+    "area": "Floor plans",
+    "priority": "P1",
+    "improvement": "Audit survey coordinate precision",
+    "acceptance": "Displayed rounding never changes stored geometry or hides a tolerance conflict.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-051",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Audit mixed drawer-runner compatibility",
+    "acceptance": "Every drawer in a bank has a compatible runner after layout changes.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-052",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Recheck hinge clearance after resizing",
+    "acceptance": "Door thickness, overlay and swing clearance are recalculated for changed compartments.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-053",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Audit carousel corner envelopes",
+    "acceptance": "Rotation clearance is checked against both adjoining cabinets and room obstructions.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-054",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Audit pull-down rail operating space",
+    "acceptance": "Raised and lowered envelopes retain wall, user-reach and collision checks.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-055",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Audit mirrored-door weight constraints",
+    "acceptance": "Unsupported or missing load ratings remain visible in manufacturing review.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-056",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Improve hardware substitution explanations",
+    "acceptance": "Suggested alternatives explain changed size, load, region and price assumptions.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-057",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Audit supplier catalog version changes",
+    "acceptance": "Updated products cannot silently invalidate a saved fitting selection.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-058",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Improve fitting positioning feedback",
+    "acceptance": "Current position and full service travel are distinguished in canvas, 3D and plan.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-059",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Audit tolerance stack-up at corners",
+    "acceptance": "Panel, edge, installation and mechanism allowances are combined without double counting.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-060",
+    "area": "Hardware",
+    "priority": "P1",
+    "improvement": "Improve incomplete-catalog handling",
+    "acceptance": "Unverified compatibility stays explicitly unverified rather than being scored as supported.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-061",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Audit concave-room circulation",
+    "acceptance": "Accessible paths do not cross excluded recesses or fixed obstacles.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-062",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Audit near-collinear wall segments",
+    "acceptance": "Tiny angle differences do not create unstable placements or invalid intersections.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-063",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Audit sloped and low-height storage limits",
+    "acceptance": "Supported height constraints affect storage and collision checks consistently; unsupported geometry is explicit.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-064",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Improve measured-opening attachment",
+    "acceptance": "Editing a wall preserves valid opening offsets or explains why they need revision.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-065",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Audit island clearances after wall edits",
+    "acceptance": "All aisle sides and drawer service envelopes update from the same geometry.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-066",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Audit baseboard and back-panel depth",
+    "acceptance": "Physical envelopes and usable interior depths remain distinct everywhere.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-067",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Improve geometry error localization",
+    "acceptance": "Invalid survey input highlights the responsible edge or vertex.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-068",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Audit unit conversion round trips",
+    "acceptance": "Metric and imperial edits preserve physical dimensions within declared precision.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-069",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Improve very narrow room behaviour",
+    "acceptance": "No impossible storage or misleading clear aisle is emitted for constrained footprints.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-070",
+    "area": "Geometry",
+    "priority": "P1",
+    "improvement": "Audit maximum supported scene limits",
+    "acceptance": "Imports and editing fail gracefully at declared complexity limits without losing saved work.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-071",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Audit three-option structural diversity",
+    "acceptance": "Alternatives differ in storage placement while preserving the same measured room.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-072",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Improve belongings-fit explanations",
+    "acceptance": "Each option names the categories it fits, misses or leaves unassessed.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-073",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Audit recommendation stability during editing",
+    "acceptance": "Minor changes do not unpredictably reorder equivalent alternatives.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-074",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Improve overflow resolution proposals",
+    "acceptance": "Suggestions explain which shortage improves and which trade-offs worsen.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-075",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Audit priority-weight sensitivity",
+    "acceptance": "Changing a priority affects rankings predictably and is visible in the explanation.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-076",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Audit household allocation fairness",
+    "acceptance": "Shared and individual storage requirements are counted once and remain attributable.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-077",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Improve uncertainty presentation",
+    "acceptance": "Estimated item dimensions and supplier data are distinguished from measured values.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-078",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Audit budget-aware alternatives",
+    "acceptance": "Cost assumptions, missing quotes and exclusions remain visible when options are ranked.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-079",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Improve contradictory-request handling",
+    "acceptance": "Conflicting placement requests are explained with feasible alternatives.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-080",
+    "area": "Design intelligence",
+    "priority": "P1",
+    "improvement": "Audit conversational edit parity",
+    "acceptance": "Accepted language commands produce the same validated model and undo behaviour as direct edits.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-081",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Audit SVG resource isolation",
+    "acceptance": "Multiple drawings in one document have unique IDs and correct local references.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-082",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Improve drawing-set navigation",
+    "acceptance": "Plan, elevations, sections and hardware details have consistent sheet names and references.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-083",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Audit PDF page bounds",
+    "acceptance": "Long labels and schedules stay within page margins for representative large closets.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-084",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Audit material and hardware schedules",
+    "acceptance": "Schedules match the final model rather than an earlier candidate design.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-085",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Improve fabrication handoff notes",
+    "acceptance": "Assumptions, unresolved compatibility and site verification items travel with the design.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-086",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Audit exported dimension agreement",
+    "acceptance": "Canvas, 3D inspection, elevations and cut lists agree on physical dimensions.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-087",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Audit editable interchange round trips",
+    "acceptance": "Labels, compartment identities, locks and fittings survive supported export/import cycles.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-088",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Improve revision comparison readability",
+    "acceptance": "Geometry, amenities and custom arrangements appear as meaningful changes.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-089",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Audit downloadable asset cleanup",
+    "acceptance": "Repeated downloads release object URLs without breaking completed downloads.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-090",
+    "area": "Exports",
+    "priority": "P2",
+    "improvement": "Improve print accessibility",
+    "acceptance": "Monochrome output retains distinctions otherwise communicated by colour.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-091",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Audit recovery after interrupted edits",
+    "acceptance": "Reload restores the last valid saved state and clearly identifies unsaved work.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-092",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Improve migration coverage",
+    "acceptance": "Representative older saved designs migrate without silent loss of compartments or hardware.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-093",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Audit malformed import limits",
+    "acceptance": "Byte limits, numeric validation and nested object limits remain enforced before expensive work.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-094",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Audit background-job cancellation",
+    "acceptance": "Obsolete geometry, fit and placement jobs cannot overwrite the current draft.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-095",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Improve assistive-technology announcements",
+    "acceptance": "Selection, invalid placement and completed checks are announced without flooding live regions.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-096",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Audit focus restoration after dialogs",
+    "acceptance": "Escape, object activation and modal close return focus to a useful visible target.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-097",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Audit touch target sizing",
+    "acceptance": "Frequent editing controls remain usable at narrow widths and large text settings.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-098",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Improve performance report reproducibility",
+    "acceptance": "Every result records build, fixture, viewport, browser and measurement scope.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-099",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Audit bounded resource ownership",
+    "acceptance": "Workers, observers, listeners, caches and graphics resources release on editor close.",
+    "status": "planned"
+  },
+  {
+    "id": "NEXT-100",
+    "area": "Reliability",
+    "priority": "P2",
+    "improvement": "Publish honest capability coverage",
+    "acceptance": "User-facing feature descriptions distinguish implemented, validated and unsupported behaviour.",
+    "status": "planned"
+  }
+]

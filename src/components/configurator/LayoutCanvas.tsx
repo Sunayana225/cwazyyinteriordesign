@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { ClosetWall, LayoutColumn, LayoutColumnType } from '@/types/closet';
 import {
-  COLUMN_TYPES, COLUMN_LABEL, COLUMN_MIN_WIDTH, COLUMN_SNAP, MAX_COLUMNS,
+  COLUMN_TYPES, COLUMN_LABEL, COLUMN_MIN_WIDTH, COLUMN_SNAP, MAX_COLUMNS,columnMinimum,
   columnsFromWall, normalizeColumns, moveColumn, resizeColumn, retypeColumn, addColumn, removeColumn, droppedTypes, fittedColumnTypes,
 } from '@/lib/layoutColumns';
 
@@ -122,7 +122,7 @@ export function LayoutCanvas({wall,stored,fitAllowances,onCommit,onClose}:{
     </div>
 
     {current?<fieldset className="border rounded-lg p-3 space-y-3">
-      <legend className="font-semibold">Element {index+1}: {COLUMN_LABEL[current.type]}</legend>
+      <legend className="font-semibold">Element {index+1}: {COLUMN_LABEL[current.type]}{current.storageItemId?' · measured collection':''}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm">Element type
           <select className="border rounded w-full p-2" value={current.type}
@@ -131,7 +131,7 @@ export function LayoutCanvas({wall,stored,fitAllowances,onCommit,onClose}:{
           </select>
         </label>
         <label className="text-sm">Width (inches)
-          <input className="border rounded w-full p-2" type="number" min={COLUMN_MIN_WIDTH[current.type]} max={wall.width} step={1}
+          <input className="border rounded w-full p-2" type="number" min={columnMinimum(current)} max={wall.width} step={1}
             value={Number(current.width.toFixed(1))}
             onChange={e=>change(resizeColumn(columns,current.id,Number(e.target.value),wall.width),`Resized element ${index+1}.`)}/>
         </label>
@@ -148,7 +148,7 @@ export function LayoutCanvas({wall,stored,fitAllowances,onCommit,onClose}:{
       <p className="settings-description">Added after the selected element, or at the end. The wall must have room for its minimum width. Available elements account for cabinet height, depth, floor offset, and baseboard allowance.</p>
       <div className="flex flex-wrap gap-2">
         {allowed.map(t=>{
-          const room=columns.reduce((n,c)=>n+COLUMN_MIN_WIDTH[c.type],0)+COLUMN_MIN_WIDTH[t]<=wall.width;
+          const room=columns.reduce((n,c)=>n+columnMinimum(c),0)+COLUMN_MIN_WIDTH[t]<=wall.width;
           return <button key={t} className={button} disabled={!room||columns.length>=MAX_COLUMNS}
             onClick={()=>change(addColumn(columns,t,index<0?columns.length:index+1,wall.width),`Added ${COLUMN_LABEL[t]}.`)}>
             Add {COLUMN_LABEL[t]}</button>;

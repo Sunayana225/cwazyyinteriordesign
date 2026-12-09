@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alvéo — Closet Configurator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f7f7f5;
+      --bg-white: #ffffff;
+      --bg-taupe: #d7cec5;
+      --bg-dark: #191718;
+
+      --surface-card: #f1f1ef;
+      --surface-row: #f2f2f0;
+      --surface-hover: #e4e4e1;
+
+      --line-hairline: #e4e4e1;
+      --line-strong: #d7cec5;
+      --line-outline: #9f9b94;
+
+      --ink-primary: #191718;
+      --ink-secondary: #3b3a36;
+      --ink-muted: #7d7b75;
+      --ink-hint: #9f9b94;
+
+      --accent-tan: #b8926a;
+      --accent-bronze: #9a7654;
+
+      --radius-badge: 6px;
+      --radius-pill: 8px;
+      --radius-btn: 12px;
+      --radius-card: 16px;
+
+      --shadow-card: 0 4px 16px rgba(25, 23, 24, 0.03);
+      --shadow-float: 0 12px 32px rgba(25, 23, 24, 0.08), 0 2px 8px rgba(25, 23, 24, 0.04);
+
+      --font-serif: "Cormorant Garamond", Georgia, serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent-tan);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      height: 68px;
+      padding: 0 28px;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--line-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+    }
+
+    .monogram {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--bg-dark);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .wordmark {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.44px;
+      line-height: 1;
+    }
+
+    .beta-badge {
+      background: var(--accent-bronze);
+      color: var(--bg-white);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.64px;
+      padding: 3px 7px;
+      border-radius: var(--radius-badge);
+      line-height: 1.2;
+    }
+
+    .v-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--line-hairline);
+      flex-shrink: 0;
+    }
+
+    .project-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .project-name {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: -0.3px;
+      color: var(--ink-primary);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+      padding: 2px 8px;
+      width: 190px;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .project-name:hover {
+      background: var(--surface-row);
+    }
+
+    .project-name:focus {
+      background: var(--bg-white);
+      border-color: var(--line-strong);
+      outline: none;
+    }
+
+    .save-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .save-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-tan);
+      transition: transform 250ms ease, opacity 250ms ease;
+    }
+
+    .save-dot.pulse {
+      transform: scale(1.45);
+    }
+
+    /* Step Pills */
+    .step-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-row);
+      color: var(--ink-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 200ms ease, color 200ms ease;
+      white-space: nowrap;
+    }
+
+    .step-pill:hover {
+      background: var(--surface-hover);
+      color: var(--ink-primary);
+    }
+
+    .step-pill.active {
+      background: var(--accent-tan);
+      color: var(--bg-white);
+    }
+
+    .step-pill svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Topbar Right */
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: var(--radius-btn);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 150ms ease, transform 120ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--bg-dark);
+      color: var(--bg-white);
+    }
+
+    .btn-primary:hover {
+      background: var(--ink-secondary);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--ink-primary);
+      border: 1px solid var(--line-strong);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-white);
+      border-color: var(--ink-primary);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 0 10px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--ink-primary);
+      background: var(--surface-row);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px 28px 28px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Left Control Panel */
+    .control-panel {
+      background: var(--surface-card);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 620px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      font-family: var(--font-serif);
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+      color: var(--ink-primary);
+    }
+
+    .panel-step-tag {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent-tan);
+    }
+
+    .step-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-pane.active {
+      display: flex;
+    }
+
+    /* Dimension Controls */
+    .field-card {
+      background: var(--bg-white);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-pill);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .field-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--surface-hover);
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--bg-dark);
+      border: 2px solid var(--bg-white);
+      box-shadow: 0 1px 4px rgba(25, 23, 24, 0.25);
+      cursor: pointer;
+      transition: transform 120ms ease, background 150ms ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: var(--accent-tan);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-row);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+    }
+
+    .seg-btn {
+      height: 34px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--ink-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-white);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 3px rgba(25, 23, 24, 0.08);
+    }
+
+    /* Wardrobe Rows */
+    .inventory-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inv-row {
+      background: var(--bg-white);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-pill);
+      padding: 11px 12px 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 150ms ease;
+    }
+
+    .inv-row:hover {
+      border-color: var(--line-strong);
+    }
+
+    .inv-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .inv-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface-row);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .inv-icon svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .inv-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-row);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      transition: background 120ms ease;
+    }
+
+    .step-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .step-count {
+      min-width: 28px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+
+    /* Finish Swatches */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .swatch-btn {
+      background: var(--bg-white);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-pill);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .swatch-btn.active {
+      border-color: var(--accent-tan);
+      color: var(--ink-primary);
+      box-shadow: 0 0 0 1px var(--accent-tan);
+    }
+
+    .swatch-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(25, 23, 24, 0.14);
+      flex-shrink: 0;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .spec-tile {
+      background: var(--bg-white);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-pill);
+      padding: 12px 14px;
+    }
+
+    .spec-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .spec-val {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Panel Footer */
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid var(--line-hairline);
+      gap: 12px;
+    }
+
+    /* Right Stage: Live Preview */
+    .stage {
+      background: var(--bg-white);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 620px;
+    }
+
+    .stage-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--line-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stage-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tag-muted {
+      background: var(--surface-row);
+      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .dim-summary {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--surface-row);
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      gap: 2px;
+    }
+
+    .view-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .view-btn.active {
+      background: var(--bg-white);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 3px rgba(25, 23, 24, 0.08);
+    }
+
+    .smart-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-white);
+      border: 1px solid var(--line-strong);
+      color: var(--accent-tan);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .smart-btn:hover {
+      background: var(--bg-page);
+      border-color: var(--accent-tan);
+    }
+
+    .smart-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Interactive Canvas Area */
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      background:
+        radial-gradient(circle at 1px 1px, #e4e4e1 1px, transparent 0);
+      background-size: 24px 24px;
+      background-color: #fafaf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 28px 72px;
+      overflow: hidden;
+    }
+
+    #closetSvg {
+      width: 100%;
+      max-width: 820px;
+      height: auto;
+      max-height: 440px;
+      display: block;
+      user-select: none;
+    }
+
+    .bay-hit {
+      cursor: pointer;
+      transition: opacity 150ms ease;
+    }
+
+    .bay-hit:hover {
+      opacity: 0.92;
+    }
+
+    /* Floating Bay Module Strip */
+    .bay-toolbar {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-white);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-btn);
+      box-shadow: var(--shadow-float);
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100% - 32px);
+      overflow-x: auto;
+    }
+
+    .bay-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 0 8px 0 6px;
+      border-right: 1px solid var(--line-hairline);
+      white-space: nowrap;
+    }
+
+    .mod-chip {
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .mod-chip:hover {
+      background: var(--surface-row);
+      color: var(--ink-primary);
+    }
+
+    .mod-chip.active {
+      background: var(--bg-dark);
+      color: var(--bg-white);
+    }
+
+    /* Bottom Fit & Capacity Guidance Bar */
+    .guidance-bar {
+      padding: 16px 22px;
+      background: var(--bg-white);
+      border-top: 1px solid var(--line-hairline);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .fit-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--accent-tan);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .fit-status.warn {
+      color: var(--accent-bronze);
+    }
+
+    .fit-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .capacity-track {
+      height: 4px;
+      background: var(--surface-hover);
+      border-radius: 999px;
+      overflow: hidden;
+      min-width: 120px;
+    }
+
+    .capacity-fill {
+      height: 100%;
+      background: var(--accent-tan);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 350ms ease, background 250ms ease;
+    }
+
+    .capacity-fill.warn {
+      background: var(--accent-bronze);
+    }
+
+    .fit-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Export Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 23, 24, 0.32);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-white);
+      border: 1px solid var(--line-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-float);
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 400;
+      color: var(--ink-primary);
+    }
+
+    .export-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .export-row {
+      background: var(--surface-row);
+      border-radius: var(--radius-pill);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      transition: background 150ms ease;
+    }
+
+    .export-row:hover {
+      background: var(--surface-hover);
+    }
+
+    .export-row span.sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 28px;
+      background: var(--bg-dark);
+      color: var(--bg-white);
+      padding: 10px 16px;
+      border-radius: var(--radius-btn);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 200ms ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .topbar {
+        height: auto;
+        padding: 14px 20px;
+        flex-wrap: wrap;
+      }
+      .step-nav {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 20px;
+      }
+      .control-panel {
+        min-height: auto;
+      }
+      .stage {
+        min-height: 520px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .project-meta, .v-divider {
+        display: none;
+      }
+      .guidance-bar {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#" class="brand" aria-label="Alvéo">
+          <span class="monogram" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M12 4L5.5 20H8.3L9.9 15.8H14.1L15.7 20H18.5L12 4ZM10.7 13.5L12 9.8L13.3 13.5H10.7Z" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="wordmark">alvéo</span>
+        </a>
+        <span class="beta-badge">BETA</span>
+        <span class="v-divider" aria-hidden="true"></span>
+        <div class="project-meta">
+          <input id="projectName" class="project-name" type="text" value="Master Bedroom" aria-label="Project name" />
+          <span class="save-status" id="saveStatus" aria-live="polite">
+            <span class="save-dot" id="saveDot"></span>
+            <span id="saveText">Saved on device</span>
+          </span>
+        </div>
+      </div>
+
+      <nav class="step-nav" aria-label="Configurator steps">
+        <button class="step-pill" data-step="1" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3v12h18V6Z"/><path d="M7 6v4"/><path d="M11 6v3"/><path d="M15 6v4"/><path d="M19 6v3"/></svg>
+          1. Dimensions
+        </button>
+        <button class="step-pill active" data-step="2" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a2 2 0 1 0-2-2"/><path d="M12 6v2l8 6.5a1.5 1.5 0 0 1-.9 2.7H4.9a1.5 1.5 0 0 1-.9-2.7L12 8Z"/></svg>
+          2. Wardrobe
+        </button>
+        <button class="step-pill" data-step="3" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          3. Finalize
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <button class="btn btn-ghost" id="resetBtn" type="button">Reset</button>
+        <button class="btn btn-primary" id="exportBtn" type="button">Export</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Control Panel -->
+      <aside class="control-panel" aria-label="Closet controls">
+        <div>
+          <div class="panel-header">
+            <h1 class="panel-title" id="panelTitle">Your wardrobe</h1>
+            <span class="panel-step-tag" id="panelStepTag">Step 2 of 3</span>
+          </div>
+
+          <!-- Step 1: Dimensions -->
+          <div class="step-pane" id="pane-1">
+            <div class="field-card">
+              <div class="field-top">
+                <label class="field-label" for="widthRange">Closet width</label>
+                <span class="field-value" id="widthVal">280 cm</span>
+              </div>
+              <input id="widthRange" type="range" min="150" max="400" step="10" value="280" />
+            </div>
+
+            <div class="field-card">
+              <div class="field-top">
+                <label class="field-label" for="heightRange">Ceiling height</label>
+                <span class="field-value" id="heightVal">240 cm</span>
+              </div>
+              <input id="heightRange" type="range" min="200" max="280" step="5" value="240" />
+            </div>
+
+            <div class="field-card">
+              <div class="field-top">
+                <label class="field-label" for="depthRange">Closet depth</label>
+                <span class="field-value" id="depthVal">60 cm</span>
+              </div>
+              <input id="depthRange" type="range" min="50" max="75" step="5" value="60" />
+            </div>
+
+            <div class="field-card">
+              <div class="field-top">
+                <span class="field-label">Door clearance</span>
+              </div>
+              <div class="segmented" role="group" aria-label="Door type">
+                <button class="seg-btn active" data-door="sliding" type="button">Sliding</button>
+                <button class="seg-btn" data-door="hinged" type="button">Hinged</button>
+                <button class="seg-btn" data-door="open" type="button">Open</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Wardrobe Inventory -->
+          <div class="step-pane active" id="pane-2">
+            <div class="inventory-list" id="inventoryList">
+              <!-- Populated by script -->
+            </div>
+          </div>
+
+          <!-- Step 3: Finalize -->
+          <div class="step-pane" id="pane-3">
+            <div class="field-card">
+              <div class="field-top">
+                <span class="field-label">Cabinetry finish</span>
+              </div>
+              <div class="swatch-grid" id="swatchGrid">
+                <button class="swatch-btn active" data-finish="sand" type="button">
+                  <span class="swatch-dot" style="background:#e8e1d8"></span>Warm Sand
+                </button>
+                <button class="swatch-btn" data-finish="oak" type="button">
+                  <span class="swatch-dot" style="background:#d9c4a9"></span>Natural Oak
+                </button>
+                <button class="swatch-btn" data-finish="walnut" type="button">
+                  <span class="swatch-dot" style="background:#8a6d56"></span>Walnut
+                </button>
+                <button class="swatch-btn" data-finish="stone" type="button">
+                  <span class="swatch-dot" style="background:#f1f1ef"></span>Stone White
+                </button>
+              </div>
+            </div>
+
+            <div class="spec-grid">
+              <div class="spec-tile">
+                <div class="spec-label">Fitted bays</div>
+                <div class="spec-val" id="specBays">4 bays</div>
+              </div>
+              <div class="spec-tile">
+                <div class="spec-label">Hanging rail</div>
+                <div class="spec-val" id="specRail">2.1 m</div>
+              </div>
+              <div class="spec-tile">
+                <div class="spec-label">Shelf runs</div>
+                <div class="spec-val" id="specShelves">9 shelves</div>
+              </div>
+              <div class="spec-tile">
+                <div class="spec-label">Total items</div>
+                <div class="spec-val" id="specItems">84 pieces</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button class="btn btn-outline" id="prevStepBtn" type="button">Previous</button>
+          <button class="btn btn-primary" id="nextStepBtn" type="button">Next step</button>
+        </div>
+      </aside>
+
+      <!-- Right Stage: Live Fitted Closet Preview -->
+      <section class="stage" aria-label="Live closet preview">
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <span class="tag-muted">My closet</span>
+            <span class="dim-summary" id="dimSummary">280 × 240 × 60 cm · 4 bays</span>
+          </div>
+
+          <div class="stage-actions">
+            <div class="view-toggle" role="group" aria-label="Preview mode">
+              <button class="view-btn active" data-view="elevation" type="button">Elevation</button>
+              <button class="view-btn" data-view="plan" type="button">Floor plan</button>
+            </div>
+            <button class="smart-btn" id="smartBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>
+              Smart fit
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <svg id="closetSvg" viewBox="0 0 820 440" role="img" aria-label="Live fitted closet layout"></svg>
+
+          <!-- Bay Module Quick Switcher -->
+          <div class="bay-toolbar" id="bayToolbar" aria-label="Selected bay module">
+            <span class="bay-label" id="bayToolbarLabel">Bay 1</span>
+            <button class="mod-chip" data-mod="double-hang" type="button">Double hang</button>
+            <button class="mod-chip" data-mod="long-hang" type="button">Long hang</button>
+            <button class="mod-chip" data-mod="shelves" type="button">Shelves &amp; drawers</button>
+            <button class="mod-chip" data-mod="shoes" type="button">Shoes &amp; boxes</button>
+          </div>
+        </div>
+
+        <!-- Fit & Capacity Guidance Bar -->
+        <div class="guidance-bar" aria-live="polite">
+          <div class="fit-status" id="fitStatus">
+            <span class="fit-dot"></span>
+            <span id="fitStatusText">On track · 82% capacity</span>
+          </div>
+          <div class="capacity-track" aria-hidden="true">
+            <div class="capacity-fill" id="capacityFill"></div>
+          </div>
+          <div class="fit-note" id="fitNote">Sliding clearance · 4 modules fitted</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="exportTitle">Export layout</h2>
+        <button class="btn btn-ghost" id="closeExportBtn" type="button" aria-label="Close">Close</button>
+      </div>
+      <div class="export-list">
+        <button class="export-row" id="dlSvgBtn" type="button">
+          <span>Architectural drawing</span>
+          <span class="sub">SVG vector</span>
+        </button>
+        <button class="export-row" id="dlJsonBtn" type="button">
+          <span>Project backup</span>
+          <span class="sub">JSON data</span>
+        </button>
+        <button class="export-row" id="printBtn" type="button">
+          <span>Print specification</span>
+          <span class="sub">PDF / Print</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "alveo_configurator_v1";
+
+      const FINISHES = {
+        sand:   { frame: "#e8e1d8", interior: "#f7f5f1", shelf: "#d7cec5", stroke: "#9f9b94", accent: "#b8926a" },
+        oak:    { frame: "#d9c4a9", interior: "#f4ede4", shelf: "#c4ab8c", stroke: "#8f7d68", accent: "#9a7654" },
+        walnut: { frame: "#8a6d56", interior: "#ece6df", shelf: "#755a45", stroke: "#594333", accent: "#b8926a" },
+        stone:  { frame: "#f1f1ef", interior: "#ffffff", shelf: "#e4e4e1", stroke: "#9f9b94", accent: "#b8926a" }
+      };
+
+      const INVENTORY_META = [
+        {
+          key: "shirts",
+          label: "Shirts & blouses",
+          icon: '<path d="M6 4l3-2h6l3 2 3 4-3 2-1-1v11H7V9L6 10 3 8l3-4Z"/>'
+        },
+        {
+          key: "coats",
+          label: "Long coats & dresses",
+          icon: '<path d="M8 3h8l3 5-2 2-1-1v12H8V9L7 10 5 8l3-5Z"/><path d="M12 3v18"/>'
+        },
+        {
+          key: "folded",
+          label: "Folded knitwear",
+          icon: '<rect x="4" y="6" width="16" height="4" rx="1"/><rect x="4" y="12" width="16" height="4" rx="1"/><path d="M6 18h12"/>'
+        },
+        {
+          key: "trousers",
+          label: "Trousers & denim",
+          icon: '<path d="M7 3h10l1 18h-4l-2-10-2 10H6L7 3Z"/>'
+        },
+        {
+          key: "shoes",
+          label: "Shoes (pairs)",
+          icon: '<path d="M4 16h16v3H4v-3Z"/><path d="M5 16l2-6 4 2 4 1 3 3"/>'
+        },
+        {
+          key: "boxes",
+          label: "Storage boxes",
+          icon: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18"/><path d="M10 15h4"/>'
+        }
+      ];
+
+      const DEFAULT_STATE = {
+        name: "Master Bedroom",
+        step: 2,
+        view: "elevation",
+        width: 280,
+        height: 240,
+        depth: 60,
+        door: "sliding",
+        finish: "sand",
+        selectedBay: 0,
+        bays: ["double-hang", "long-hang", "shelves", "shoes"],
+        inventory: {
+          shirts: 28,
+          coats: 8,
+          folded: 16,
+          trousers: 12,
+          shoes: 14,
+          boxes: 6
+        }
+      };
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            inventory: { ...DEFAULT_STATE.inventory, ...(parsed.inventory || {}) }
+          };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const dot = document.getElementById("saveDot");
+          dot.classList.add("pulse");
+          setTimeout(() => dot.classList.remove("pulse"), 280);
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function bayCountForWidth(w) {
+        return Math.max(2, Math.min(5, Math.round(w / 70)));
+      }
+
+      function syncBaysToWidth() {
+        const needed = bayCountForWidth(state.width);
+        const defaults = ["double-hang", "long-hang", "shelves", "shoes", "double-hang"];
+        while (state.bays.length < needed) {
+          state.bays.push(defaults[state.bays.length % defaults.length]);
+        }
+        if (state.bays.length > needed) {
+          state.bays = state.bays.slice(0, needed);
+        }
+        if (state.selectedBay >= state.bays.length) {
+          state.selectedBay = state.bays.length - 1;
+        }
+      }
+
+      function computeMetrics() {
+        const n = state.bays.length;
+        const bayWidthCm = Math.round(state.width / n);
+        const depthFactor = state.depth >= 60 ? 1 : 0.85;
+
+        let capHang = 0;
+        let capLong = 0;
+        let capShelves = 0;
+        let capShoes = 0;
+        let railMeters = 0;
+        let shelfCount = 0;
+
+        state.bays.forEach((mod) => {
+          const wRatio = bayWidthCm / 70;
+          if (mod === "double-hang") {
+            capHang += 36 * wRatio * depthFactor;
+            railMeters += (bayWidthCm * 2) / 100;
+            shelfCount += 1;
+          } else if (mod === "long-hang") {
+            capLong += 14 * wRatio * depthFactor;
+            capShelves += 6 * wRatio;
+            railMeters += bayWidthCm / 100;
+            shelfCount += 2;
+          } else if (mod === "shelves") {
+            capShelves += 26 * wRatio;
+            shelfCount += 5;
+          } else if (mod === "shoes") {
+            capShoes += 18 * wRatio;
+            capShelves += 10 * wRatio;
+            shelfCount += 4;
+          }
+        });
+
+        const usedUnits =
+          state.inventory.shirts * 1.0 +
+          state.inventory.trousers * 1.1 +
+          state.inventory.coats * 2.2 +
+          state.inventory.folded * 1.2 +
+          state.inventory.shoes * 1.1 +
+          state.inventory.boxes * 2.0;
+
+        const totalCap =
+          capHang * 1.05 +
+          capLong * 2.0 +
+          capShelves * 1.35 +
+          capShoes * 1.15;
+
+        const pct = Math.min(130, Math.round((usedUnits / Math.max(1, totalCap)) * 100));
+        const totalItems = Object.values(state.inventory).reduce((a, b) => a + b, 0);
+
+        return {
+          bayCount: n,
+          bayWidthCm,
+          pct,
+          railMeters: railMeters.toFixed(1),
+          shelfCount,
+          totalItems
+        };
+      }
+
+      function smartFit() {
+        syncBaysToWidth();
+        const n = state.bays.length;
+        const inv = state.inventory;
+        const next = [];
+
+        if (inv.coats > 4) next.push("long-hang");
+        if (inv.shirts + inv.trousers > 20) next.push("double-hang");
+        if (inv.folded + inv.boxes > 12) next.push("shelves");
+        if (inv.shoes > 6) next.push("shoes");
+
+        const cycle = ["double-hang", "shelves", "long-hang", "shoes"];
+        let i = 0;
+        while (next.length < n) {
+          next.push(cycle[i % cycle.length]);
+          i++;
+        }
+        state.bays = next.slice(0, n);
+        saveState();
+        renderAll();
+        showToast("Smart fit applied to " + n + " bays");
+      }
+
+      /* Render Inventory List */
+      function renderInventory() {
+        const list = document.getElementById("inventoryList");
+        list.innerHTML = INVENTORY_META.map((item) => {
+          const val = state.inventory[item.key];
+          return `
+            <div class="inv-row">
+              <div class="inv-info">
+                <span class="inv-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>
+                </span>
+                <span class="inv-name">${item.label}</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" data-key="${item.key}" data-delta="-2" type="button" aria-label="Decrease ${item.label}">−</button>
+                <span class="step-count">${val}</span>
+                <button class="step-btn" data-key="${item.key}" data-delta="2" type="button" aria-label="Increase ${item.label}">+</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      /* Render Architectural SVG */
+      function renderSvg() {
+        const svg = document.getElementById("closetSvg");
+        const pal = FINISHES[state.finish] || FINISHES.sand;
+        const n = state.bays.length;
+        const bayWcm = Math.round(state.width / n);
+
+        if (state.view === "plan") {
+          renderFloorPlan(svg, pal, n, bayWcm);
+          return;
+        }
+
+        // Elevation view
+        const padLeft = 86;
+        const padTop = 52;
+        const maxDrawW = 660;
+        const maxDrawH = 310;
+
+        const drawW = Math.round(maxDrawW * (0.62 + 0.38 * ((state.width - 150) / 250)));
+        const drawH = Math.round(maxDrawH * (0.78 + 0.22 * ((state.height - 200) / 80)));
+        const x0 = Math.round((820 - drawW) / 2);
+        const y0 = Math.round((410 - drawH) / 2) + 8;
+
+        const frameThick = 10;
+        const innerX = x0 + frameThick;
+        const innerY = y0 + frameThick;
+        const innerW = drawW - frameThick * 2;
+        const innerH = drawH - frameThick * 2;
+        const bayW = innerW / n;
+
+        let out = "";
+
+        // Top dimension line
+        out += `
+          <g stroke="#9f9b94" stroke-width="1">
+            <line x1="${x0}" y1="${y0 - 22}" x2="${x0 + drawW}" y2="${y0 - 22}" />
+            <line x1="${x0}" y1="${y0 - 27}" x2="${x0}" y2="${y0 - 17}" />
+            <line x1="${x0 + drawW}" y1="${y0 - 27}" x2="${x0 + drawW}" y2="${y0 - 17}" />
+          </g>
+          <text x="${x0 + drawW / 2}" y="${y0 - 29}" text-anchor="middle" fill="#7d7b75" font-family="Inter, sans-serif" font-size="12" font-weight="500">${state.width} cm</text>
+        `;
+
+        // Left height dimension line
+        out += `
+          <g stroke="#9f9b94" stroke-width="1">
+            <line x1="${x0 - 24}" y1="${y0}" x2="${x0 - 24}" y2="${y0 + drawH}" />
+            <line x1="${x0 - 29}" y1="${y0}" x2="${x0 - 19}" y2="${y0}" />
+            <line x1="${x0 - 29}" y1="${y0 + drawH}" x2="${x0 - 19}" y2="${y0 + drawH}" />
+          </g>
+          <text x="${x0 - 34}" y="${y0 + drawH / 2}" text-anchor="middle" fill="#7d7b75" font-family="Inter, sans-serif" font-size="12" font-weight="500" transform="rotate(-90 ${x0 - 34} ${y0 + drawH / 2})">${state.height} cm</text>
+        `;
+
+        // Outer cabinet carcass
+        out += `
+          <rect x="${x0}" y="${y0}" width="${drawW}" height="${drawH}" rx="4" fill="${pal.frame}" stroke="${pal.stroke}" stroke-width="1.5" />
+          <rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" fill="${pal.interior}" stroke="${pal.stroke}" stroke-width="1" />
+        `;
+
+        // Render each bay
+        state.bays.forEach((mod, idx) => {
+          const bx = innerX + idx * bayW;
+          const bw = bayW;
+          const isSel = idx === state.selectedBay;
+
+          out += `<g class="bay-hit" data-bay="${idx}">`;
+          // Clickable background
+          out += `<rect x="${bx}" y="${innerY}" width="${bw}" height="${innerH}" fill="transparent" />`;
+
+          // Divider right
+          if (idx < n - 1) {
+            out += `<line x1="${bx + bw}" y1="${innerY}" x2="${bx + bw}" y2="${innerY + innerH}" stroke="${pal.stroke}" stroke-width="1.5" />`;
+          }
+
+          // Top luggage shelf in every bay
+          const topShelfY = innerY + innerH * 0.16;
+          out += `<rect x="${bx + 2}" y="${topShelfY}" width="${bw - 4}" height="5" fill="${pal.shelf}" />`;
+
+          // Box on top shelf if boxes > 0
+          if (state.inventory.boxes > 0 && (idx === 0 || idx === n - 1)) {
+            const boxW = Math.min(bw * 0.56, 68);
+            const boxH = innerH * 0.10;
+            out += `<rect x="${bx + (bw - boxW) / 2}" y="${topShelfY - boxH - 2}" width="${boxW}" height="${boxH}" rx="2" fill="#e4e4e1" stroke="#9f9b94" stroke-width="1" />`;
+          }
+
+          if (mod === "double-hang") {
+            const rail1Y = topShelfY + 20;
+            const midShelfY = innerY + innerH * 0.56;
+            const rail2Y = midShelfY + 20;
+
+            out += `<line x1="${bx + 6}" y1="${rail1Y}" x2="${bx + bw - 6}" y2="${rail1Y}" stroke="#7d7b75" stroke-width="2" />`;
+            out += drawGarments(bx + 10, rail1Y + 2, bw - 20, midShelfY - rail1Y - 16, Math.min(7, Math.max(3, Math.round(state.inventory.shirts / 6))), "#d7cec5");
+
+            out += `<rect x="${bx + 2}" y="${midShelfY}" width="${bw - 4}" height="5" fill="${pal.shelf}" />`;
+            out += `<line x1="${bx + 6}" y1="${rail2Y}" x2="${bx + bw - 6}" y2="${rail2Y}" stroke="#7d7b75" stroke-width="2" />`;
+            out += drawGarments(bx + 10, rail2Y + 2, bw - 20, innerY + innerH - rail2Y - 16, Math.min(6, Math.max(3, Math.round(state.inventory.trousers / 3))), "#c8c2b9");
+          } else if (mod === "long-hang") {
+            const railY = topShelfY + 22;
+            const lowShelfY = innerY + innerH * 0.84;
+            out += `<line x1="${bx + 6}" y1="${railY}" x2="${bx + bw - 6}" y2="${railY}" stroke="#7d7b75" stroke-width="2" />`;
+            out += drawGarments(bx + 12, railY + 2, bw - 24, lowShelfY - railY - 18, Math.min(5, Math.max(2, Math.round(state.inventory.coats / 2))), "#b8926a", 0.35);
+            out += `<rect x="${bx + 2}" y="${lowShelfY}" width="${bw - 4}" height="5" fill="${pal.shelf}" />`;
+          } else if (mod === "shelves") {
+            // 3 upper shelves + 2 drawers
+            for (let s = 1; s <= 3; s++) {
+              const sy = topShelfY + (innerH * 0.44 * s) / 3;
+              out += `<rect x="${bx + 2}" y="${sy}" width="${bw - 4}" height="5" fill="${pal.shelf}" />`;
+              // Folded stack
+              if (state.inventory.folded > 0) {
+                const stW = Math.min(bw * 0.58, 72);
+                const stX = bx + (bw - stW) / 2;
+                out += `<rect x="${stX}" y="${sy - 11}" width="${stW}" height="9" rx="2" fill="#e4e4e1" stroke="#9f9b94" stroke-width="0.8" />`;
+                out += `<rect x="${stX + 3}" y="${sy - 21}" width="${stW - 6}" height="9" rx="2" fill="#f1f1ef" stroke="#9f9b94" stroke-width="0.8" />`;
+              }
+            }
+            // 2 drawers at bottom
+            const dTop = innerY + innerH * 0.68;
+            const dH = (innerY + innerH - dTop - 8) / 2;
+            for (let d = 0; d < 2; d++) {
+              const dy = dTop + d * (dH + 4);
+              out += `<rect x="${bx + 6}" y="${dy}" width="${bw - 12}" height="${dH}" rx="2" fill="${pal.frame}" stroke="${pal.stroke}" stroke-width="1" />`;
+              out += `<line x1="${bx + bw / 2 - 12}" y1="${dy + dH / 2}" x2="${bx + bw / 2 + 12}" y2="${dy + dH / 2}" stroke="${pal.stroke}" stroke-width="1.5" stroke-linecap="round" />`;
+            }
+          } else if (mod === "shoes") {
+            // 4 angled shoe shelves + box compartment
+            const startY = topShelfY + 34;
+            const stepY = (innerY + innerH - startY - 14) / 4;
+            for (let r = 0; r < 4; r++) {
+              const sy = startY + r * stepY;
+              out += `<line x1="${bx + 6}" y1="${sy}" x2="${bx + bw - 6}" y2="${sy + 5}" stroke="${pal.stroke}" stroke-width="2" />`;
+              if (state.inventory.shoes > r * 3) {
+                const pairs = Math.min(3, Math.max(1, Math.floor((bw - 24) / 28)));
+                for (let p = 0; p < pairs; p++) {
+                  const px = bx + 14 + p * ((bw - 28) / pairs);
+                  out += `<rect x="${px}" y="${sy - 10}" width="18" height="9" rx="2" fill="#d7cec5" stroke="#9f9b94" stroke-width="0.8" />`;
+                }
+              }
+            }
+          }
+
+          // Active selection outline
+          if (isSel) {
+            out += `<rect x="${bx + 2}" y="${innerY + 2}" width="${bw - 4}" height="${innerH - 4}" fill="none" stroke="#b8926a" stroke-width="2.2" rx="2" />`;
+          }
+
+          // Bay width label below
+          out += `<text x="${bx + bw / 2}" y="${y0 + drawH + 20}" text-anchor="middle" fill="${isSel ? "#b8926a" : "#7d7b75"}" font-family="Inter, sans-serif" font-size="11" font-weight="${isSel ? "600" : "500"}">Bay ${idx + 1} · ${bayWcm} cm</text>`;
+
+          out += `</g>`;
+        });
+
+        svg.innerHTML = out;
+      }
+
+      function drawGarments(x, y, w, h, count, fill, opacity = 0.75) {
+        let g = "";
+        const gap = w / Math.max(1, count);
+        const itemW = Math.min(18, gap * 0.72);
+        for (let i = 0; i < count; i++) {
+          const gx = x + i * gap + (gap - itemW) / 2;
+          const gh = h * (0.82 + ((i % 3) * 0.06));
+          g += `<rect x="${gx}" y="${y}" width="${itemW}" height="${gh}" rx="2" fill="${fill}" fill-opacity="${opacity}" stroke="#9f9b94" stroke-width="0.8" />`;
+        }
+        return g;
+      }
+
+      function renderFloorPlan(svg, pal, n, bayWcm) {
+        const roomW = 540;
+        const roomH = 290;
+        const rx = (820 - roomW) / 2;
+        const ry = 76;
+
+        const closetW = Math.round(roomW * (0.62 + 0.34 * ((state.width - 150) / 250)));
+        const closetD = Math.round(52 + ((state.depth - 50) / 25) * 26);
+        const cx = rx + (roomW - closetW) / 2;
+        const cy = ry + 10;
+        const bayW = closetW / n;
+
+        let out = `
+          <!-- Room walls -->
+          <rect x="${rx}" y="${ry}" width="${roomW}" height="${roomH}" fill="#ffffff" stroke="#191718" stroke-width="2" />
+          <text x="${rx + roomW / 2}" y="${ry - 14}" text-anchor="middle" fill="#7d7b75" font-family="Inter, sans-serif" font-size="12" font-weight="500">Top-down room plan · Depth ${state.depth} cm</text>
+        `;
+
+        // Closet footprint
+        out += `<rect x="${cx}" y="${cy}" width="${closetW}" height="${closetD}" fill="${pal.frame}" stroke="#191718" stroke-width="1.5" />`;
+
+        for (let i = 0; i < n; i++) {
+          const bx = cx + i * bayW;
+          const isSel = i === state.selectedBay;
+          out += `<g class="bay-hit" data-bay="${i}">`;
+          out += `<rect x="${bx}" y="${cy}" width="${bayW}" height="${closetD}" fill="${isSel ? "#b8926a" : "transparent"}" fill-opacity="${isSel ? "0.18" : "0"}" stroke="${isSel ? "#b8926a" : "#9f9b94"}" stroke-width="${isSel ? "2" : "1"}" />`;
+          out += `<text x="${bx + bayW / 2}" y="${cy + closetD / 2 + 4}" text-anchor="middle" fill="#191718" font-family="Inter, sans-serif" font-size="11" font-weight="500">${bayWcm}</text>`;
+          out += `</g>`;
+        }
+
+        // Door clearance zone
+        const clearY = cy + closetD;
+        if (state.door === "hinged") {
+          for (let i = 0; i < n; i++) {
+            const bx = cx + i * bayW;
+            const r = Math.min(bayW, 64);
+            out += `<path d="M ${bx} ${clearY} L ${bx} ${clearY + r} A ${r} ${r} 0 0 0 ${bx + r} ${clearY}" fill="none" stroke="#b8926a" stroke-width="1.2" stroke-dasharray="4 3" />`;
+          }
+          out += `<text x="${rx + roomW / 2}" y="${clearY + 86}" text-anchor="middle" fill="#b8926a" font-family="Inter, sans-serif" font-size="12" font-weight="500">Hinged swing clearance (65 cm)</text>`;
+        } else if (state.door === "sliding") {
+          out += `<line x1="${cx}" y1="${clearY + 5}" x2="${cx + closetW}" y2="${clearY + 5}" stroke="#b8926a" stroke-width="2" />`;
+          out += `<text x="${rx + roomW / 2}" y="${clearY + 34}" text-anchor="middle" fill="#7d7b75" font-family="Inter, sans-serif" font-size="12">Sliding track · zero swing clearance required</text>`;
+        } else {
+          out += `<text x="${rx + roomW / 2}" y="${clearY + 34}" text-anchor="middle" fill="#7d7b75" font-family="Inter, sans-serif" font-size="12">Open walk-in frontage</text>`;
+        }
+
+        // Room entrance gap at bottom
+        out += `<line x1="${rx + roomW / 2 - 44}" y1="${ry + roomH}" x2="${rx + roomW / 2 + 44}" y2="${ry + roomH}" stroke="#fafaf8" stroke-width="4" />`;
+
+        svg.innerHTML = out;
+      }
+
+      /* Render Everything */
+      function renderAll() {
+        syncBaysToWidth();
+        const m = computeMetrics();
+
+        // Topbar & Step pills
+        document.getElementById("projectName").value = state.name;
+        document.querySelectorAll(".step-pill").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.step) === state.step);
+        });
+
+        // Left panel panes
+        const titles = { 1: "Closet dimensions", 2: "Your wardrobe", 3: "Finalize layout" };
+        document.getElementById("panelTitle").textContent = titles[state.step];
+        document.getElementById("panelStepTag").textContent = `Step ${state.step} of 3`;
+
+        [1, 2, 3].forEach((s) => {
+          document.getElementById("pane-" + s).classList.toggle("active", s === state.step);
+        });
+
+        document.getElementById("prevStepBtn").style.visibility = state.step === 1 ? "hidden" : "visible";
+        document.getElementById("nextStepBtn").textContent = state.step === 3 ? "Export layout" : "Next step";
+
+        // Dimension values
+        document.getElementById("widthRange").value = state.width;
+        document.getElementById("heightRange").value = state.height;
+        document.getElementById("depthRange").value = state.depth;
+        document.getElementById("widthVal").textContent = state.width + " cm";
+        document.getElementById("heightVal").textContent = state.height + " cm";
+        document.getElementById("depthVal").textContent = state.depth + " cm";
+
+        document.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.door === state.door);
+        });
+
+        // Finish swatches
+        document.querySelectorAll(".swatch-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.finish === state.finish);
+        });
+
+        // Step 3 specs
+        document.getElementById("specBays").textContent = `${m.bayCount} bays`;
+        document.getElementById("specRail").textContent = `${m.railMeters} m`;
+        document.getElementById("specShelves").textContent = `${m.shelfCount} shelves`;
+        document.getElementById("specItems").textContent = `${m.totalItems} pieces`;
+
+        // Stage header
+        document.getElementById("dimSummary").textContent =
+          `${state.width} × ${state.height} × ${state.depth} cm · ${m.bayCount} bays`;
+
+        document.querySelectorAll(".view-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.view === state.view);
+        });
+
+        // Bay toolbar
+        const curMod = state.bays[state.selectedBay];
+        document.getElementById("bayToolbarLabel").textContent = `Bay ${state.selectedBay + 1}`;
+        document.querySelectorAll(".mod-chip").forEach((c) => {
+          c.classList.toggle("active", c.dataset.mod === curMod);
+        });
+
+        // Guidance bar
+        const fitStatus = document.getElementById("fitStatus");
+        const fitText = document.getElementById("fitStatusText");
+        const fill = document.getElementById("capacityFill");
+        const fitNote = document.getElementById("fitNote");
+
+        const isWarn = m.pct > 95;
+        fitStatus.classList.toggle("warn", isWarn);
+        fill.classList.toggle("warn", isWarn);
+        fill.style.width = Math.min(100, m.pct) + "%";
+
+        if (m.pct > 100) {
+          fitText.textContent = `Over capacity · ${m.pct}%`;
+          fitNote.textContent = "Widen closet or press Smart fit";
+        } else if (m.pct > 90) {
+          fitText.textContent = `Tight fit · ${m.pct}% capacity`;
+          fitNote.textContent = `${state.door[0].toUpperCase() + state.door.slice(1)} · ${m.bayCount} modules fitted`;
+        } else {
+          fitText.textContent = `On track · ${m.pct}% capacity`;
+          fitNote.textContent = `${state.door[0].toUpperCase() + state.door.slice(1)} · ${m.bayCount} modules fitted`;
+        }
+
+        renderInventory();
+        renderSvg();
+      }
+
+      /* Event Wiring */
+      document.querySelectorAll(".step-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.step = Number(btn.dataset.step);
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("prevStepBtn").addEventListener("click", () => {
+        if (state.step > 1) {
+          state.step--;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById("nextStepBtn").addEventListener("click", () => {
+        if (state.step < 3) {
+          state.step++;
+          saveState();
+          renderAll();
+        } else {
+          openExportModal();
+        }
+      });
+
+      document.getElementById("projectName").addEventListener("input", (e) => {
+        state.name = e.target.value;
+        saveState();
+      });
+
+      ["width", "height", "depth"].forEach((dim) => {
+        document.getElementById(dim + "Range").addEventListener("input", (e) => {
+          state[dim] = Number(e.target.value);
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.door = btn.dataset.door;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("inventoryList").addEventListener("click", (e) => {
+        const btn = e.target.closest(".step-btn");
+        if (!btn) return;
+        const key = btn.dataset.key;
+        const delta = Number(btn.dataset.delta);
+        state.inventory[key] = Math.max(0, Math.min(80, state.inventory[key] + delta));
+        saveState();
+        renderAll();
+      });
+
+      document.querySelectorAll(".swatch-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.finish = btn.dataset.finish;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll(".view-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.view = btn.dataset.view;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("closetSvg").addEventListener("click", (e) => {
+        const hit = e.target.closest(".bay-hit");
+        if (!hit) return;
+        state.selectedBay = Number(hit.dataset.bay);
+        saveState();
+        renderAll();
+      });
+
+      document.querySelectorAll(".mod-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          state.bays[state.selectedBay] = chip.dataset.mod;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("smartBtn").addEventListener("click", smartFit);
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state = structuredClone(DEFAULT_STATE);
+        saveState();
+        renderAll();
+        showToast("Reset to default layout");
+      });
+
+      /* Export Modal */
+      const exportModal = document.getElementById("exportModal");
+      function openExportModal() {
+        exportModal.classList.add("open");
+      }
+      function closeExportModal() {
+        exportModal.classList.remove("open");
+      }
+
+      document.getElementById("exportBtn").addEventListener("click", openExportModal);
+      document.getElementById("closeExportBtn").addEventListener("click", closeExportModal);
+      exportModal.addEventListener("click", (e) => {
+        if (e.target === exportModal) closeExportModal();
+      });
+
+      document.getElementById("dlJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = (state.name || "alveo-closet").toLowerCase().replace(/\s+/g, "-") + ".json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        closeExportModal();
+        showToast("Project backup downloaded");
+      });
+
+      document.getElementById("dlSvgBtn").addEventListener("click", () => {
+        const svgEl = document.getElementById("closetSvg");
+        const source = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgEl.outerHTML;
+        const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = (state.name || "alveo-closet").toLowerCase().replace(/\s+/g, "-") + ".svg";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        closeExportModal();
+        showToast("Architectural SVG downloaded");
+      });
+
+      document.getElementById("printBtn").addEventListener("click", () => {
+        closeExportModal();
+        window.print();
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"e137ffe545b34aeca1cf64fd0bc8923b","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

@@ -15,6 +15,8 @@ function fields(raw:string):Map<string,string> {
   if(!s||s.version!==1||!text(s.shape)||!(s.dimensions===null||tuple(s.dimensions,[number,number,number,optional]))||
     !(s.room===null||tuple(s.room,[number,number]))||!Array.isArray(s.walls)||s.walls.length>7||
     !s.walls.every((w:unknown)=>tuple(w,[text,optional,optional,number,number])))throw new Error('Unsupported survey');
+  if(s.outline!==undefined){if(!Array.isArray(s.outline)||!s.outline.every((point:unknown)=>tuple(point,[number,number])))throw new Error('Unsupported room outline');rows.set('Measured room boundary',s.outline.map(([x,y]:[number,number])=>`${x}, ${y} in`).join('; '));}
+  if(s.segments!==undefined){if(!Array.isArray(s.segments)||s.segments.length>5)throw new Error('Unsupported wall segments');rows.set('Measured fitted walls',s.segments.map((entry:unknown)=>{if(typeof entry!=='string'||!tuple(JSON.parse(entry),[text,number,number,number,number]))throw new Error('Unsupported wall segment');return JSON.parse(entry).join(', ');}).join('; '));}
   rows.set('Closet shape',s.shape);
   ['Wall width','Room ceiling height','Cabinet depth','Requested cabinet height'].forEach((name,i)=>rows.set(name,inches(s.dimensions?.[i]??null)));
   ['Room width','Room depth'].forEach((name,i)=>rows.set(name,inches(s.room?.[i]??null)));
@@ -37,7 +39,9 @@ function fields(raw:string):Map<string,string> {
     // Keep duplicate geometries: two identical reservations are still two objects.
     rows.set(key==='windows'?'Window geometry':'Obstacle geometry',values.join('; ')||'None');
   }
+  if(s.doors!==undefined){if(!Array.isArray(s.doors)||s.doors.length>12)throw new Error('Unsupported doors');const doors=s.doors.map((row:unknown)=>{if(typeof row!=='string')throw new Error('Unsupported door');const door=JSON.parse(row);if(!tuple(door,[text,number,number,text,text]))throw new Error('Unsupported door');return door.join(', ');});rows.set('Additional door geometry',doors.join('; '));}
   if(s.door!==null&&!tuple(s.door,[text,number,number,text,text]))throw new Error('Unsupported door');
+  if(s.profiles!==undefined){if(!Array.isArray(s.profiles))throw new Error('Unsupported ceiling profile');for(const entry of s.profiles){if(!Array.isArray(entry)||!text(entry[0])||!Array.isArray(entry[1])||!entry[1].every((point:unknown)=>tuple(point,[number,number])))throw new Error('Unsupported ceiling profile');rows.set(`${entry[0]} ceiling profile`,entry[1].map(([offset,height])=>`${offset} in: ${height} in high`).join('; '));}}
   ['wall','offset','width','hinge','swing'].forEach((name,i)=>rows.set(`Door ${name}`,s.door===null?'No door':typeof s.door[i]==='number'?inches(s.door[i]):s.door[i]));
   return rows;
 }

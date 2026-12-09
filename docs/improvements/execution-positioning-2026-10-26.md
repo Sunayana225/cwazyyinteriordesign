@@ -1,0 +1,40 @@
+# Precision positioning and on-scene editing — 26 October 2026
+
+Continues selection framing and measured composition. This batch adds deliberate geometric positioning and reduces mobile trips between the 3D scene and inspector. It does not establish global layout optimality, hardware approval or physical-device qualification.
+
+## Implemented
+
+- Precision positioning is an optional warm inspector panel whose controls mount only while expanded. A same-wall reference can align the edited part's left, centre, right, bottom, middle or top. Locked parts can be read as references; locked targets cannot be transformed.
+- Exact nonnegative spacing places the selected rectangle to the left, right, above or below a reference. The orthogonal coordinate, dimensions, label, kind, collection links and hardware remain unchanged. Invalid numeric or schema-outside positions are unavailable; room, collision, hardware and tolerance review still determine whether a draft can be applied.
+- Wall insets use the usable envelope: 3-inch floor allowance for wall units, zero for the island and its existing 1.5-inch top allowance. Left, right, bottom and top commands preserve exact entered spacing and the other axis. Impossible insets add no edit.
+- Horizontal and vertical position reflection preserve the compartment dimensions and hardware direction. Width/height swapping is an explicit rectangle-size operation, not physical rotation of a fitting. Both remain undoable draft operations subject to complete review. Equivalent transforms add no history.
+- Restore starting position and size returns an existing part to its opening geometry, including its original wall, while retaining current labels, type, metadata and hardware. Missing, ambiguous, unchanged or newly copied records cannot be reset. A full destination wall cannot be overflowed. Restore, undo and redo retain stable identity and update the selected destination wall.
+- On-scene precision controls live directly below the measured 3D selection card. Native taps and held movement/resize use the existing single-transaction history, exact step choices, linked proportions, Escape rollback and interruption recovery. Their step selector stays synchronized with the inspector. Locks, stale source and unfinished field entry protect the new controls; held buttons remain active until release rather than disabling themselves mid-gesture.
+- The local architectural plan now shows the selected compartment's wall-depth envelope projection in bronze/gold, with width, height and above-floor context in its title. Plan position follows the current draft and selection, including angled walls. The caption identifies this as an envelope projection; it is not an assertion that elevated storage occupies the floor. Ordinary drawing exports omit this local selection overlay.
+- Position commands reject an obsolete draft or active gesture instead of overwriting newer input. Existing live capacity, recommendations, collisions, checked Apply, organizer acknowledgement and source-staleness guards remain in force.
+
+## Evidence and limits
+
+Sixteen new pure regressions cover all reference anchors/sides, immutable metadata and neighbours, locks, spacing limits, wall/island envelopes, reflections, swaps, restore identity/capacity and the measured floor projection including angled coordinates and normal-export exclusion. Eleven new phone-sized production cases cover saved geometry, actual SVG and plan updates, invalid fit guarding, undo/redo, cross-wall restoration, copies, locks, native tap/hold/resize/Escape, synchronized steps, 320-pixel and landscape reflow, scoped accessibility and progressive mounting.
+
+Visual QA captured the tall optional panel in two viewport images rather than an element image that escaped the dialog's scroll clipping. The measured on-scene card was reviewed separately. Physical iOS/Android, Safari, assistive technology, end-to-end latency, thermal behavior and display FPS remain open. The 1,000 delivery gates retain 120 complete, 19 in progress and 861 planned; incremental controls do not count as completed broader audits.
+
+## Dense-scene regression and fix
+
+The first complete production pass retained 85 passing functional cases in shard 1 but failed the existing 100-compartment / 600-solid CPU submission gate: [17.7 ms p95 before the rendering fix](../evaluation/spatial-editor-performance-positioning-before-2026-10-26.json), above the unchanged 16 ms limit. The remaining shard was not run by the failure-propagating launcher.
+
+The renderer now consumes cached ResizeObserver dimensions during supported-browser draws instead of repeatedly reading layout after DOM changes. Missing/invalid observer dimensions retain the original measured fallback. The size cache resets on observer lifecycle setup. Mesh uploads also retain the radial bound of unchanged parts; changed geometry or scene centres recompute it. Camera-only movement reuses the conservative extent. Every visible solid and distant transparent part remains included, with the same depth margin and complete buffer geometry.
+
+Five additional renderer regressions prove zero layout reads with supplied viewport dimensions, measured fallback, unchanged-part bound reuse, changed-corner and centre invalidation, and inclusion of distant glass. Cached depth matrices equal the independently recomputed camera depth. Browser performance cases additionally assert the observed-size path and partial bound reuse; their full-solids, geometry, samples and 16 ms thresholds remain intact. Timing still begins before upload and includes upload, bounds, matrix and draw submission; work was removed or reused rather than excluded from the timer.
+
+## Closing validation
+
+- The full production command with CI reporters exits successfully: **86/86 cases in shard 1 (7.6 minutes), 77/77 in shard 2 (5.8 minutes), 163/163 total**. Both separate HTML reports and passing shard records are retained. All eleven new positioning cases pass against the final renderer, alongside existing hardware, plan, persistence, fit and native touch workflows.
+- **757 application unit tests across 109 files pass**, including 21 new pure/renderer regressions. The six production-runner regressions also pass. TypeScript, lint, production build, bundle checks and diff whitespace checks pass.
+- Initial-route JavaScript is **135,695 gzip bytes**, below the unchanged **155,721-byte** budget. Optional positioning contents mount only when expanded and detailed editor code remains deferred.
+- [Closing desktop submission measurement](../evaluation/spatial-editor-performance-positioning-2026-10-26.json): 100 compartments / 600 solids; **2.8 ms median, 5.5 ms p95, 11.2 ms maximum across 100 submissions**. This passes the unchanged 16 ms p95 gate after the recorded 17.7 ms failure before the rendering fix.
+- [Closing phone-emulation submission measurement](../evaluation/mobile-spatial-performance-positioning-2026-10-26.json): 100 compartments / 600 solids at 390 × 844; **3.5 ms median, 5.9 ms p95, 14.2 ms maximum across 41 submissions**. All sampled-frame, full-solids, exact-placement and observer/bounds-reuse assertions pass. These are warm CPU upload/matrix/draw-submission timings; they exclude GPU execution, React/layout/paint, input latency, physical-device behavior and display FPS. Ordinary DOM layout still occurs in the browser; the renderer avoids forcing repeated layout reads during submission.
+- Reviewed mobile artifacts: [upper positioning panel](../evaluation/mobile-precision-positioning-2026-10-26.png), [transforms and reset](../evaluation/mobile-position-transforms-2026-10-26.png), [on-scene precision card](../evaluation/mobile-scene-nudges-2026-10-26.png). Scoped contrast, target-size and narrow/landscape reflow assertions pass.
+- Roadmap integrity tests pass and generated JSON/CSV/Markdown remains idempotent. Counts remain **120 complete, 19 in progress, 861 planned**. Broader physical-device, assistive-technology, full-product luxury and end-to-end rendering audits remain open.
+- No commits were created; existing unrelated working changes are preserved.
+

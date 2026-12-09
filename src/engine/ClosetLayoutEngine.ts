@@ -1,4 +1,15 @@
+import {fitRunner,siteInset,runnerGeometry} from '@/lib/runnerGeometry';
+import {freeformIssue,cupboardFitIssues,cupboardZones,type CupboardDesign} from '@/lib/freeform';
+import {outlineExclusions,rectInOutline} from '@/lib/roomOutline';
+import {segmentPlacement,segmentExclusions,localPoint,corners,placedBox,worldPoint} from '@/lib/wallSegments';
 import { wallReservations } from '@/lib/wallReservations';
+import {elevationBands} from '@/lib/elevationEnvelope';
+import {customColumn,customColumnWidth,sampledColumnWidth,customStorageRows,type StorageItem} from '@/lib/customStorage';
+import {withShelfSupports} from '@/lib/shelfSupports';
+import {decisionObjective,betterObjective,OBJECTIVE_POLICY} from '@/lib/capacityScore';
+import {constraintReport} from '@/lib/constraintReport';
+import {collectionOrders} from '@/lib/collectionOrders';
+import {alternativeIssues,circulation} from '@/lib/roomGeometry';
 import { drawingRecordIssue, type DrawingRecord } from '@/lib/drawingRecord';
 import {measuredTies,tieTrayCapacity} from '@/lib/tieStorage';
 import { shoeShelves, shoeColumnWidth } from '@/lib/shoePlanning';
@@ -12,7 +23,7 @@ import { validColumns, resolveColumns, COLUMN_MIN_WIDTH } from '@/lib/layoutColu
 import type { ZoneOverrides, LayoutColumn } from '@/types/closet';
 import { EMPTY_WARDROBE, LIMITS, SHOE_SPACING, foldedDemand, hangingDemand, capacityReport, ELEMENT_FIT, elementFits, TOE_KICK } from '@/lib/design';
 import { shoeLengths, bagDimensions } from '@/lib/fitMeasurements';
-import { MAX_DIMENSION, MAX_HEIGHT, MAX_INVENTORY, validPlanning, freeSpans, wallFootprint, overlaps } from '@/lib/planning';
+import { MAX_DIMENSION, MAX_HEIGHT, MAX_INVENTORY, validPlanning, planningIssues, freeSpans, wallFootprint, overlaps } from '@/lib/planning';
 import type { PlanningOptions } from '@/types/closet';
 ﻿import {
   ClosetType, DrawerPosition, LayoutWarning, VillaAmenities,
@@ -59,6 +70,9 @@ const COL_SHOE_W   = 24;  // preferred minimum for a dedicated shoe column
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export class ClosetLayoutEngine {
+  private customRemaining:StorageItem[]=[];
+  private customShare=.5;
+  private thresholdWidths=false;
   private drawingRecord?:DrawingRecord;
   private remaining: InventoryBudget | undefined;
   private ceilingHeight: number;
@@ -80,6 +94,7 @@ export class ClosetLayoutEngine {
   /** Canvas-edited column recipes per wall. Validated on the way in, so a corrupt
    * override degrades to the engine's own layout instead of breaking the design. */
   private columns:NonNullable<ZoneOverrides['columns']>;
+  private freeform:NonNullable<ZoneOverrides['freeform']>;
   private inputCorrections: NonNullable<ClosetLayout['inputCorrections']> = [];
 
   // ── Layer 1: Input normaliser ─────────────────────────────────────────────
@@ -94,7 +109,10 @@ export class ClosetLayoutEngine {
   constructor(input: ClosetCalculationInput) {
     this.drawingRecord=drawingRecordIssue(input.drawingRecord)?undefined:input.drawingRecord;
     this.planning=validPlanning(input.planning)?input.planning??{}:{};
+    if(!validPlanning(input.planning))this.inputWarnings.push('Invalid planning constraints were not applied: '+planningIssues(input.planning).join('; ')+'. Correct the inputs before relying on this layout.');
     this.columns=validColumns(input.zoneOverrides?.columns)?input.zoneOverrides?.columns??{}:{};
+    this.freeform=freeformIssue(input.zoneOverrides?.freeform)===null?input.zoneOverrides?.freeform??{}:{};
+    if(freeformIssue(input.zoneOverrides?.freeform))this.inputWarnings.push('Free design was not applied: invalid canvas data.');
     const rawH     = input.dimensions.height;
     const rawW     = input.dimensions.width;
     const rawD     = input.dimensions.depth ?? UNIT_DEPTH;
@@ -125,6 +143,7 @@ export class ClosetLayoutEngine {
       return [key, clean];
     })) as T;
     this.wardrobe = cleanCounts({ ...EMPTY_WARDROBE, ...input.wardrobe });
+    if(this.planning.storageItems?.some(item=>item.collection==='jewelry'&&item.quantity>0))this.wardrobe.jewelry=false;
     this.shoes = cleanCounts({ boots: 0, heels: 0, sneakers: 0, flats: 0, ...(input.shoes as Partial<ShoeCollection>) });
     if(validInventoryPlanning(input.inventoryPlanning)){const reserved=reserveInventory({wardrobe:this.wardrobe,shoes:this.shoes},input.inventoryPlanning?.reserve);this.wardrobe=reserved.wardrobe;this.shoes=reserved.shoes;}
     this.prefs     = input.userInfo;
@@ -142,12 +161,64 @@ export class ClosetLayoutEngine {
   // â”€â”€ Public API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   public calculateLayout(): ClosetLayout {
+    const orders=collectionOrders(this.planning.storageItems??[]),firstOrder=orders[0]??[];
+    let best=this.calculateCandidate(new Set(),firstOrder,.5),examined=1;
+    const automatic=best.walls.filter(w=>w.wallId!=='island-unit'&&!this.columns[w.wallId]?.length&&!this.freeform[w.wallId]&&(!this.planning.walls?.[w.wallId]?.priority||this.planning.walls[w.wallId]!.priority==='default')).map(w=>w.wallId);
+    const masks=this.planning.allocationMode==='adaptive'?Array.from({length:2**automatic.length},(_,mask)=>new Set(automatic.filter((_,i)=>mask&(1<<i)))):[new Set<ClosetWall['wallId']>()];
+    const issueKeys=(layout:ClosetLayout)=>new Set([...constraintReport(layout).errors.filter(result=>result.rule!=='required-demand').map(result=>result.id),...alternativeIssues(layout).filter(([kind])=>kind!=='validation').flatMap(([kind,issues])=>issues.map(issue=>kind+':'+issue))]);
+    let objective=decisionObjective(best,this.prefs.priorityItems),conflicts=issueKeys(best);
+    const shares=firstOrder.length?[.5,.25,.75,1]:[.5];let limited=false;
+    for(const threshold of (this.planning.searchBudget===192&&firstOrder.length?[false,true]:[false])){
+      const passLimit=threshold?192:64;
+      search:for(const share of shares)for(const order of orders)for(const mask of masks){
+        if(!threshold&&share===.5&&order===firstOrder&&mask.size===0)continue;
+        if(examined>=passLimit){limited=true;break search;}
+        const candidate=this.calculateCandidate(mask,order,share,threshold);examined++;
+        const next=decisionObjective(candidate,this.prefs.priorityItems),issues=issueKeys(candidate);
+        if(betterObjective(next,objective)&&[...issues].every(issue=>conflicts.has(issue))){best=candidate;objective=next;conflicts=issues;}
+      }
+    }
+    best.decision={policyVersion:OBJECTIVE_POLICY,candidatesExamined:examined,termination:limited?'evaluation limit':'complete',objective,status:conflicts.size?'candidate-with-conflicts':objective.mustFitDeficit>0?'unmet-required-demand':'candidate'};
+    if(examined>1)best.recommendations.unshift(`Compared ${examined} deterministic allocation candidates using category/unit demand groups, protected collections, and preserved manual wall rules. ${limited?'Search reached its evaluation limit;':'Bounded search completed;'} global optimality is not established.`);
+    return best;
+  }
+
+  private partitionRunnerBanks(zones:ClosetZone[],depth:number):ClosetZone[]{
+    if(!this.planning.hardware)return zones;
+    return zones.flatMap(zone=>{
+      if(zone.type!=='drawers'||!zone.drawers?.length||zone.storageItemId)return [zone];
+      for(let count=1;count<=64;count++){
+        const width=zone.width/count;
+        if(zone.drawers.every(d=>runnerGeometry(width,depth,d.height,this.planning))){
+          if(count===1)return [zone];
+          return Array.from({length:count},(_,i)=>({...zone,x:zone.x+i*width,width,drawers:zone.drawers!.map(d=>({...d}))}));
+        }
+      }
+      return [zone];
+    });
+  }
+  private hardwareStock=new Map<string,number>();
+  private fitHardwareDrawer(drawer:DrawerConfig,width:number,depth:number):DrawerConfig|null {
+    const fitError=(this.planning.tolerances?.cutError??0)+2*(this.planning.tolerances?.materialError??0);if(fitError)drawer={...drawer,fitError};
+    const h=this.planning.hardware;if(!h)return drawer;
+    const planning={...this.planning,hardware:{...h,runners:h.runners.map(r=>({...r,stock:this.hardwareStock.get(r.sku)??r.stock})),components:h.components.map(c=>({...c,stock:this.hardwareStock.get(c.sku)??c.stock}))}};
+    const fitted=fitRunner(drawer,width,depth,planning);if(!fitted)return null;
+    const r=h.runners.find(r=>r.sku===fitted.runnerSKU)!;
+    this.hardwareStock.set(r.sku,(this.hardwareStock.get(r.sku)??r.stock)-1);
+    for(const c of r.requires){const product=h.components.find(p=>p.sku===c.sku)!;this.hardwareStock.set(c.sku,(this.hardwareStock.get(c.sku)??product.stock)-c.quantity);}
+    return fitted;
+  }
+  private calculateCandidate(adaptiveWalls:ReadonlySet<ClosetWall['wallId']>=new Set(),order:StorageItem[]=[],share=.5,threshold=false):ClosetLayout {
+    this.hardwareStock=new Map();
+    this.thresholdWidths=threshold;
+    this.customShare=share;
+    this.customRemaining=structuredClone(order);
     this.inputWarnings=[...this.normalizedWarnings];
     this.remaining = { wardrobe: { ...this.wardrobe }, shoes: { ...this.shoes } };
     let walls: ClosetWall[];
-    try { walls = this.buildAllWalls().map(w=>({...w,elevationRef:this.drawingRecord?.wallReferences?.[w.wallId]?.trim()||w.elevationRef})); }
+    try { walls = this.buildAllWalls(adaptiveWalls).map(w=>({...w,elevationRef:this.drawingRecord?.wallReferences?.[w.wallId]?.trim()||w.elevationRef})); }
     finally { this.remaining = undefined; }
-    const aisleWarnings  = this.checkAisles();
+    const aisleWarnings  = this.planning.wallSegments?.length?[]:this.planning.tolerances?circulation({dimensions:{width:this.W,height:this.H,depth:this.D},roomDimensions:{roomWidth:this.roomW,roomDepth:this.roomD},walls,planning:this.planning} as ClosetLayout).aisles.filter(a=>a.width<this.clearance).map(a=>`${a.name}: ${a.width.toFixed(2)} in; target ${this.clearance} in.`):this.checkAisles();
     const layoutWarnings = this.checkZoneConstraints(walls);
     const capacity = capacityReport({ wardrobe: this.wardrobe, shoes: this.shoes, planning:this.planning }, walls);
     for (const row of capacity) if (row.required > row.available + 0.01) layoutWarnings.push({
@@ -176,7 +247,7 @@ export class ClosetLayoutEngine {
 
   // â”€â”€ Wall factory  -  one entry per closet type â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  private buildAllWalls(): ClosetWall[] {
+  private buildAllWalls(adaptiveWalls:ReadonlySet<ClosetWall['wallId']>=new Set()): ClosetWall[] {
     type WallRequest = [ClosetWall['wallId'], string, string, number, number, WallRole];
     const sideW = Math.max(this.roomD - this.depthFor('back'), 0);
     let requests: WallRequest[];
@@ -201,29 +272,30 @@ export class ClosetLayoutEngine {
       default:
         requests = [['back', 'BACK WALL', 'EL-A', this.closetType === 'walkin-single' ? this.roomW : this.W, this.D, 'all']];
     }
+    if(this.planning.wallSegments?.length)requests=this.planning.wallSegments.map((s,i)=>[s.wallId,s.label,`EL-${String.fromCharCode(65+i)}`,Math.hypot(s.end.x-s.start.x,s.end.y-s.start.y),this.D,'all']);
     // Allocate explicit wall choices first; keep the public/drawing wall order.
     // This prevents a spare span on an earlier wall consuming a later priority.
-    const rank = (request: WallRequest) => this.columns[request[0]]?.length ? 2
+    const rank = (request: WallRequest) => (this.columns[request[0]]?.length||this.freeform[request[0]]) ? 2
       : this.planning.walls?.[request[0]]?.priority && this.planning.walls[request[0]]!.priority !== 'default' ? 1 : 0;
     const walls: ClosetWall[] = new Array(requests.length);
     requests.map((request, index) => ({ request, index }))
       .sort((a, b) => rank(b.request) - rank(a.request) || a.index - b.index)
-      .forEach(({ request, index }) => { walls[index] = this.wall(...request); });
-    if (this.closetType === 'island' && this.islandWidth() >= 36) walls.push(this.buildIslandWall(this.islandWidth(), 36));
+      .forEach(({ request, index }) => { const candidate:WallRequest=[...request];if(adaptiveWalls.has(candidate[0]))candidate[5]='all';walls[index] = this.wall(...candidate,walls.filter(Boolean)); });
+    if (!this.planning.wallSegments?.length && this.closetType === 'island' && this.islandWidth() >= 36){const island=this.buildIslandWall(this.islandWidth(),36),box=wallFootprint(island,{dimensions:{width:this.W,height:this.H,depth:this.D},roomDimensions:{roomWidth:this.roomW,roomDepth:this.roomD},walls});if(island.width<=4||island.unitDepth<=4||island.height<=4)this.inputWarnings.push('Island omitted: allowances leave no usable cabinet envelope.');else if(!this.planning.roomOutline||rectInOutline(box,this.planning.roomOutline))walls.push(island);else this.inputWarnings.push('Island omitted: countertop extends outside the measured room boundary.');}
     return walls;
   }
 
   private wall(
-    wallId:ClosetWall['wallId'],label:string,elevationRef:string,width:number,unitDepth:number,role:WallRole,
+    wallId:ClosetWall['wallId'],label:string,elevationRef:string,width:number,unitDepth:number,role:WallRole,allocated:ClosetWall[]=[],
   ):ClosetWall {
-    const originalDepth=this.D,backDepth=this.depthFor('back'),originalPrefs=this.prefs,originalHeight=this.H;
+    const originalDepth=this.D,backDepth=Math.max(0,this.depthFor('back')-2*siteInset(this.planning)),originalPrefs=this.prefs,originalHeight=this.H;
     const wallOptions=this.planning.walls?.[wallId];
-    const wallTop=Math.min(originalHeight,wallOptions?.ceilingHeight??this.ceilingHeight);
-    unitDepth=this.depthFor(wallId);this.D=unitDepth-(wallOptions?.baseboard??0);
+    const allowance=siteInset(this.planning),wallTop=Math.max(0,Math.min(originalHeight,wallOptions?.ceilingHeight??this.ceilingHeight)-allowance);
+    unitDepth=Math.max(0,this.depthFor(wallId)-2*allowance);this.D=Math.max(0,unitDepth-(wallOptions?.baseboard??0)-(this.planning.fabrication?.backThickness??0));
     for(const [kind,length] of Object.entries(shoeLengths(this.planning)))if(this.shoes[kind as keyof ShoeCollection]>0&&length>this.D){
       this.inputWarnings.push(`${label}: ${kind} need ${length} in of shelf depth including clearance; usable cabinet depth is ${this.D} in after baseboard allowance. These pairs remain unallocated on this wall.`);
     }
-    const floorOffset=wallOptions?.floorOffset??0;this.H=Math.max(0,wallTop-floorOffset);
+    const floorOffset=(wallOptions?.floorOffset??0)+allowance;this.H=Math.max(0,wallTop-floorOffset);
     const priority=this.planning.walls?.[wallId]?.priority;
     const roleMap:Record<string,WallRole>={hanging:'hanging-only',shoes:'shoes-only',folded:'drawers-only',accessories:'all'};
     role=roleMap[priority??'']??role;
@@ -231,23 +303,51 @@ export class ClosetLayoutEngine {
     // Opening measurements are above finished floor, while builders work relative
     // to the raised cabinet base. Compare both bounds in the same coordinates.
     const reserved=(this.planning.windows??[]).map((w,i)=>({window:w,index:i})).filter(({window:w})=>w.wall===wallId&&w.sill<wallTop&&w.sill+w.height>floorOffset+TOE_KICK).map(({window:w,index})=>({start:w.offset,end:w.offset+w.width,source:{kind:'window' as 'window'|'obstacle',id:w.id,label:`Window ${index+1}${w.label?`: ${w.label}`:''}`}}));
-    const prototype:ClosetWall={wallId,label,elevationRef,width,height:wallTop,unitDepth,zones:[]};
+    const segment=this.planning.wallSegments?.find(s=>s.wallId===wallId),surveyPlacement=segment?segmentPlacement(segment):undefined,placement=surveyPlacement?{...surveyPlacement,...worldPoint(surveyPlacement,0,allowance)}:undefined;
+    const prototype:ClosetWall={wallId,label,elevationRef,width,height:wallTop,unitDepth,zones:[],...(placement?{placement,...(allowance?{surveyPlacement}:{})}:{}),...(allowance?{inset:allowance}:{})};
     const footprint=wallFootprint(prototype,{dimensions:{width:this.W,height:this.H,depth:originalDepth},roomDimensions:{roomWidth:this.roomW,roomDepth:this.roomD},walls:[{...prototype,wallId:'back',unitDepth:backDepth}]});
-    for(const obstacle of this.planning.obstacles??[])if(overlaps(footprint,obstacle)){
+    const clearanceFootprint=placement?placedBox(placement,-allowance,-allowance,width+2*allowance,unitDepth+2*allowance):{...footprint,x:footprint.x-allowance,y:footprint.y-allowance,width:footprint.width+2*allowance,depth:footprint.depth+2*allowance};
+    for(const obstacle of this.planning.obstacles??[])if(overlaps(clearanceFootprint,obstacle)){
+      if(placement){const xs=corners(obstacle).map(q=>localPoint(placement,q).x);reserved.push({start:Math.min(...xs),end:Math.max(...xs),source:{kind:'obstacle',id:obstacle.id,label:`Obstacle: ${obstacle.label}`}});continue;}
       const vertical=['left','right','corridor-a','corridor-b'].includes(wallId);
       reserved.push({start:vertical?obstacle.y-footprint.y:obstacle.x-footprint.x,end:vertical?obstacle.y+obstacle.depth-footprint.y:obstacle.x+obstacle.width-footprint.x,source:{kind:'obstacle',id:obstacle.id,label:`Obstacle: ${obstacle.label}`}});
       this.inputWarnings.push(`${label}: storage excluded around obstacle ${obstacle.label}.`);
     }
-    const reservations=wallReservations(width,reserved),excluded=reservations.map(r=>[r.start,r.end] as [number,number]);
-    const spans=freeSpans(width,excluded);
-    let zones=spans.flatMap(([start,end])=>this.buildWall(wallId,label,elevationRef,end-start,unitDepth,role,spans.length===1&&end-start>=width-.001).zones.map(z=>({...z,x:z.x+start})));
+    if(placement){
+      const outline=this.planning.roomOutline??[{x:0,y:0},{x:this.roomW,y:0},{x:this.roomW,y:this.roomD},{x:0,y:this.roomD}];
+      for(const [start,end]of segmentExclusions({...placement,...worldPoint(placement,0,-allowance)},width,unitDepth+2*allowance,outline))reserved.push({start,end,source:{kind:'obstacle',id:'room-outline',label:'Outside measured room boundary'}});
+      for(const wall of allocated)if(wall.placement)for(const zone of wall.zones){const prior=placedBox(wall.placement,zone.x,0,zone.width,wall.unitDepth);if(overlaps(footprint,prior)){const xs=corners(prior).map(q=>localPoint(placement,q).x);reserved.push({start:Math.min(...xs),end:Math.max(...xs),source:{kind:'obstacle',id:`adjacent-${wall.wallId}`,label:`Corner clearance: ${wall.label}`}});}}
+    }else if(this.planning.roomOutline)for(const [start,end]of outlineExclusions(['left','right','corridor-a','corridor-b'].includes(wallId)?{...footprint,x:footprint.x-allowance,width:footprint.width+2*allowance}:{...footprint,y:footprint.y-allowance,depth:footprint.depth+2*allowance},['left','right','corridor-a','corridor-b'].includes(wallId),this.planning.roomOutline))reserved.push({start,end,source:{kind:'obstacle',id:'room-outline',label:'Outside measured room boundary'}});
+    if(allowance){this.inputWarnings.push(`${label}: ${allowance.toFixed(3)} in combined site, installation, movement and cutting allowance applied.`);}
+    if(this.D<=0)reserved.push({start:0,end:width,source:{kind:'obstacle',id:'no-usable-depth',label:'No usable depth after allowances'}});
+    const fitAround=this.planning.windowStrategy==='fit-around';
+    const reservations=wallReservations(width,fitAround?reserved.filter(range=>range.source.kind!=='window'):reserved),excluded=reservations.map(r=>[r.start,r.end] as [number,number]);
+    const spans=freeSpans(width,excluded).map(([a,b])=>[a+allowance,b-allowance] as [number,number]).filter(([a,b])=>b>a);
+    const banded=fitAround||!!wallOptions?.ceilingProfile?.length;
+    const wallHeight=this.H,profile=wallOptions?.ceilingProfile,maxSlope=profile?.reduce((n,p,i)=>i?Math.max(n,Math.abs((p.height-profile[i-1].height)/(p.offset-profile[i-1].offset))):n,0)??0,roofAllowance=allowance+maxSlope*(this.planning.tolerances?.siteError??0);
+    const effectiveProfile=allowance||roofAllowance?profile?.map(point=>({...point,height:Math.max(0,point.height-roofAllowance)})):profile;
+    const free=this.freeform[wallId];
+    if(free){
+      try{
+        const checkedPlanning=allowance?{...this.planning,windows:this.planning.windows?.map(w=>({...w,offset:w.offset-allowance,width:w.width+2*allowance,sill:Math.max(0,w.sill-allowance),height:w.height+2*allowance}))}:this.planning;
+        const issues=cupboardFitIssues(free,prototype,checkedPlanning,{floor:floorOffset+TOE_KICK,depth:this.D,spans,profile:effectiveProfile});
+        const zones=issues.length?[]:this.freeZones(free,prototype,this.D);
+        if(issues.length)this.inputWarnings.push(`Free design for ${label} was not applied: ${issues.slice(0,8).join(' ')}`);
+        return {...prototype,zones,...(reservations.length?{reservations}:{})};
+      }finally{this.D=originalDepth;this.H=originalHeight;this.prefs=originalPrefs;}
+    }
+    let zones=spans.flatMap(([start,end])=>{
+      if(!banded)return this.buildWall(wallId,label,elevationRef,end-start,unitDepth,role,spans.length===1&&end-start>=width-.001).zones.map(z=>({...z,x:z.x+start}));
+      return elevationBands(start,end,wallHeight,floorOffset,effectiveProfile,(this.planning.windows??[]).filter(window=>window.wall===wallId).map(window=>allowance?{...window,offset:window.offset-allowance,width:window.width+2*allowance,sill:Math.max(0,window.sill-allowance),height:window.sill+window.height+allowance-Math.max(0,window.sill-allowance)}:window),fitAround).flatMap(band=>{
+        this.H=band.top-band.bottom+TOE_KICK;
+        try{return this.buildWall(wallId,label,elevationRef,band.end-band.start,unitDepth,role,true).zones.map(zone=>({...zone,x:zone.x+band.start,y:zone.y+band.bottom-TOE_KICK,rods:zone.rods?.map(rod=>({...rod,height:rod.height+band.bottom-TOE_KICK})),drawers:zone.drawers?.map(drawer=>({...drawer,position:drawer.position+band.bottom-TOE_KICK}))}));}
+        finally{this.H=wallHeight;}
+      });
+    });
     // Append after all spans, so a new shelf above the first span cannot shift
     // organizer IDs belonging to drawers in the second span.
     if(this.planning.upperStorage!==false)zones=withUpperStorage(zones,this.D,this.planning.accessoryShelfOpening);
-    const supportSpan=this.planning.supportSpan??32;
-    for(const zone of zones)if(zone.shelves&&zone.width>supportSpan){
-      zone.supports=Array.from({length:Math.ceil(zone.width/supportSpan)-1},(_,i)=>(i+1)*zone.width/Math.ceil(zone.width/supportSpan));
-    }
+    zones=withShelfSupports(zones,this.planning);
     this.D=originalDepth;this.H=originalHeight;this.prefs=originalPrefs;
     if(floorOffset)for(const zone of zones){zone.y+=floorOffset;zone.rods?.forEach(r=>r.height+=floorOffset);zone.drawers?.forEach(d=>d.position+=floorOffset);}
     if(excluded.length)this.inputWarnings.push(`${label}: openings and obstacles reserve ${Math.max(0,width-spans.reduce((n,[a,b])=>n+b-a,0)).toFixed(2)} inches of wall width.`);
@@ -256,6 +356,15 @@ export class ClosetLayoutEngine {
 
   private get clearance(){return this.planning.clearanceTarget??36;}
   private depthFor(id:ClosetWall['wallId']) { return this.planning.walls?.[id]?.depth??this.D; }
+
+  private freeZones(design:CupboardDesign,wall:ClosetWall,depth:number):ClosetZone[]{
+    let zones=withShelfSupports(cupboardZones(design,depth,this.planning),this.planning);
+    if(this.planning.hardware||this.planning.tolerances)zones=zones.map(zone=>({...zone,drawers:zone.drawers?.flatMap(drawer=>{const fitted=this.fitHardwareDrawer(drawer,zone.width,depth);if(!fitted)this.inputWarnings.push(`${wall.label}: a free-design drawer was omitted because the selected hardware does not fit. Its intended element remains saved.`);return fitted?[fitted]:[];})}));
+    const provided=customStorageRows(this.customRemaining,zones,this.planning);
+    this.customRemaining=this.customRemaining.map(item=>({...item,quantity:Math.max(0,item.quantity-(provided.find(row=>row.itemId===item.id)?.available??0))}));
+    if(this.remaining)this.remaining=remainingInventory(this.remaining,zones,this.planning);
+    return zones;
+  }
 
   /** Build a wall from a user-placed column recipe instead of the engine's own column
    * decision. Each column is still built by the normal zone builders, so an edited wall
@@ -266,13 +375,16 @@ export class ClosetLayoutEngine {
     let curX = 0;
     for (const column of columns) {
       const w = column.width, top = this.H - TOE_KICK;
+      const item=this.planning.storageItems?.find(item=>item.id===column.storageItemId);
+      if(item){zones.push(...customColumn(item,w,top,this.D,this.planning).map(zone=>({...zone,x:zone.x+curX})));curX+=w;continue;}
+      if(column.storageItemId){this.inputWarnings.push('An edited measured collection is no longer present. Its column remains unallocated; restore the collection or change the column type.');curX+=w;continue;}
       switch (column.type) {
         case 'long-hang':    this.addLongHangZone(zones, curX, w, TOE_KICK, top); break;
         case 'shoe-shelves': this.addShoeColumn(zones, curX, w, TOE_KICK, top); break;
         case 'drawers':      this.addDrawerZone(zones, curX, w, TOE_KICK, Math.max(drawerH, Math.min(top, DRAWER_STD + DRAWER_MARG * 2))); break;
         case 'top-shelves':
           zones.push({ type: 'top-shelves', x: curX, y: TOE_KICK, width: w, height: top,
-            shelves: accessoryShelves(w,top,this.D,this.wardrobe.bags,false,this.planning.accessoryShelfOpening,this.planning.bagDimensions),
+            shelves: accessoryShelves(w,top,this.D,this.wardrobe.bags,this.wardrobe.belts>0,this.planning.accessoryShelfOpening,this.planning.bagDimensions),
             contentLabel: 'Shelves and accessories' });
           break;
         default:
@@ -303,6 +415,12 @@ export class ClosetLayoutEngine {
     }
     try {
       const wall = this.buildWallForDemand(wallId, label, elevationRef, width, unitDepth, role, fullSpan);
+      wall.zones=withShelfSupports(wall.zones,this.planning);
+      if(this.planning.fabrication)wall.zones=wall.zones.map(zone=>({...zone,drawers:zone.drawers?.map(drawer=>({...drawer,sideThickness:this.planning.fabrication!.drawerSideThickness}))}));
+      if(!manual)wall.zones=this.partitionRunnerBanks(wall.zones,this.D);
+      if(this.planning.hardware||this.planning.tolerances)wall.zones=wall.zones.map(zone=>({...zone,drawers:zone.drawers?.flatMap(drawer=>{const fitted=this.fitHardwareDrawer(drawer,zone.width,this.D);if(!fitted)this.inputWarnings.push(`${label}: a drawer was omitted because no selected runner fits its dimensions, tolerances and entered gross load.`);return fitted?[fitted]:[];})}));
+      const provided=customStorageRows(this.customRemaining,wall.zones,this.planning);
+      this.customRemaining=this.customRemaining.map(item=>({...item,quantity:Math.max(0,item.quantity-(provided.find(row=>row.itemId===item.id)?.available??0))}));
       if (this.remaining) this.remaining = remainingInventory(this.remaining, wall.zones,this.planning);
       return wall;
     } finally {
@@ -325,28 +443,59 @@ export class ClosetLayoutEngine {
     // step below (supports, annotation), so overrides are additive per wall.
     const edited = resolveColumns(this.columns[wallId], { width });
     if(edited && edited.length<(this.columns[wallId]?.length??0))this.inputWarnings.push(`${label}: some edited columns cannot meet their minimum widths in this span. Widen the span or revise the column types.`);
+    const customZones:ClosetZone[]=[];
+    let customWidth=0;
+    const priority=this.planning.walls?.[wallId]?.priority;
+    const wardrobeDemand=Object.entries(this.wardrobe).some(([,value])=>Number(value)>0)||this.countShoes()>0;
+    const customBudget=edited?0:wardrobeDemand?Math.max(0,width*this.customShare):width;
+    for(const item of this.customRemaining.filter(item=>item.quantity>0&&(!priority||priority==='default'||priority===item.category))){
+      const columnWidth=(this.thresholdWidths?customColumnWidth:sampledColumnWidth)(item,this.H-TOE_KICK,this.D,customBudget-customWidth,this.planning);
+      if(!columnWidth)continue;
+      customZones.push(...customColumn(item,columnWidth,this.H-TOE_KICK,this.D,this.planning).map(zone=>({...zone,x:zone.x+customWidth})));
+      customWidth+=columnWidth;
+    }
+    width-=customWidth;
     const wantsAccessories = this.wardrobe.bags > 0 || this.wardrobe.belts > 0;
-    const reserve = !edited && wantsAccessories && ['all', 'drawers-only', 'drawers-and-shoes'].includes(role) && width >= 48
+    const hanging=hangingDemand(this.wardrobe,this.planning);
+    const clear=this.H-TOE_KICK;
+    const otherDemand=(this.hasAnyDrawers()&&elementFits('drawers',clear,this.D))
+      ||(this.countShoes()>0&&elementFits('shoe-shelves',clear,this.D)&&this.buildShoeShelves(clear,width).length>0)
+      ||(hanging.long>0&&elementFits('long-hang',clear,this.D)&&this.measuredHangingFits('long-hang',clear))
+      ||(hanging.short>0&&elementFits('short-hang',clear,this.D)&&this.measuredHangingFits('short-hang',clear));
+    const reserve = !edited && wantsAccessories && otherDemand && ['all', 'drawers-only', 'drawers-and-shoes'].includes(role) && width >= 48
       ? Math.min(width / 2, Math.max(this.prefs.priorityItems.includes('accessories') ? 36 : 24,this.wardrobe.bags>0?bagDimensions(this.planning).width+4:0)) : 0;
-    const zones = edited ? this.buildZonesFromColumns(edited, width) : this.buildZonesForRole(role, width - reserve);
+    const standard = width>=LIMITS.width?(edited ? this.buildZonesFromColumns(edited, width) : this.buildZonesForRole(role, width - reserve)):[];
+    const zones=[...customZones,...standard.map(zone=>({...zone,x:zone.x+customWidth}))];
     if (reserve) {
       const shelves=accessoryShelves(reserve,this.H-TOE_KICK,this.D,this.wardrobe.bags,this.wardrobe.belts>0,this.planning.accessoryShelfOpening,this.planning.bagDimensions);
-      zones.push({ type: 'top-shelves', x: width - reserve, y: TOE_KICK, width: reserve, height: this.H - TOE_KICK, shelves, contentLabel: 'Bags, accessories and adjustable shelves' });
+      zones.push({ type: 'top-shelves', x: customWidth+width - reserve, y: TOE_KICK, width: reserve, height: this.H - TOE_KICK, shelves, contentLabel: 'Bags, accessories and adjustable shelves' });
     }
     // Retain useful shelves when the requested elements cannot fit. Never fill a
     // span deliberately excluded by a window or obstacle.
     if (!zones.length && fullSpan) this.addFallbackShelves(zones, 0, width, TOE_KICK, Math.max(1, this.H - TOE_KICK));
     this.annotateZones(zones);
-    return { wallId, label, elevationRef, width, height: this.H, unitDepth, zones };
+    return { wallId, label, elevationRef, width:width+customWidth, height: this.H, unitDepth, zones };
   }
 
   /** Island unit — 36" high counter with jewellery drawers + accessory shelf */
   private buildIslandWall(width: number, height: number): ClosetWall {
+    width=Math.max(0,width-2*siteInset(this.planning));height=Math.max(0,height-siteInset(this.planning));
     height=Math.min(height,this.H,this.planning.walls?.['island-unit']?.ceilingHeight??this.ceilingHeight);
-    const depth=this.depthFor('island-unit');
+    const depth=Math.max(0,this.depthFor('island-unit')-2*siteInset(this.planning)-(this.planning.fabrication?.backThickness??0));
+    const free=this.freeform['island-unit'];
+    if(free){
+      const wall:ClosetWall={wallId:'island-unit',label:'ISLAND UNIT',elevationRef:'EL-D',width,height,unitDepth:Math.max(0,this.depthFor('island-unit')-2*siteInset(this.planning)),zones:[]};
+      const issues=cupboardFitIssues(free,wall,this.planning,{floor:0,depth});
+      if(issues.length)this.inputWarnings.push(`Free design for ISLAND UNIT was not applied: ${issues.slice(0,8).join(' ')}`);
+      else wall.zones=this.freeZones(free,wall,depth);
+      return wall;
+    }
     const canHaveDrawers=elementFits('drawers',height,depth);
     const zones: ClosetZone[] = [];
-    const drawerW  = canHaveDrawers?Math.round(width * 0.6):0;
+    // Drawer width is demand-proportional: more folded items → more drawer space.
+    // Fractional inches are preserved; the renderer handles sub-inch precision.
+    const drawerDemand=this.hasAnyDrawers()?foldedDemand(this.wardrobe)+((this.remaining?.wardrobe??this.wardrobe).jewelry?1:0):0;
+    const drawerW  = canHaveDrawers?(drawerDemand>0?Math.max(COLUMN_MIN_WIDTH.drawers,width*Math.min(0.75,0.35+drawerDemand/(drawerDemand+3))):COLUMN_MIN_WIDTH.drawers):0;
     const shelfW   = width - drawerW;
     if(!canHaveDrawers)this.inputWarnings.push('Island drawers omitted: the cabinet depth is too shallow; open shelves are provided instead.');
 
@@ -354,7 +503,7 @@ export class ClosetLayoutEngine {
     const drawers: DrawerConfig[] = [];
     let curY = DRAWER_MARG;
     if ((this.remaining?.wardrobe ?? this.wardrobe).jewelry) {
-      drawers.push({ height: DRAWER_JEW, width: drawerW - 4, depth: this.depthFor('island-unit') - 6, position: curY, purpose: 'jewelry' });
+      drawers.push({ height: DRAWER_JEW, width: drawerW - 4, depth: depth - 6, ...(this.planning.fabrication?{sideThickness:this.planning.fabrication.drawerSideThickness}:{}), position: curY, purpose: 'jewelry' });
       curY += DRAWER_JEW + DRAWER_GAP;
     }
     // Fill remaining height with shallow drawers for accessories
@@ -362,28 +511,30 @@ export class ClosetLayoutEngine {
     const drawerHeight=this.drawerHeight();
     const drawerCount = Math.max(Math.floor(remaining / (drawerHeight + DRAWER_GAP)), 1);
     for (let i = 0; i < drawerCount; i++) {
-      drawers.push({ height: drawerHeight, width: drawerW - 4, depth: this.depthFor('island-unit') - 6, position: curY, purpose: i === 0 ? 'belts & ties' : 'accessories' });
+      drawers.push({ height: drawerHeight, width: drawerW - 4, depth: depth - 6, ...(this.planning.fabrication?{sideThickness:this.planning.fabrication.drawerSideThickness}:{}), position: curY, purpose: i === 0 ? 'belts & ties' : 'accessories' });
       curY += drawerHeight + DRAWER_GAP;
     }
     if(canHaveDrawers)zones.push({ type: 'drawers', x: 0, y: 0, width: drawerW, height, drawers, contentLabel: 'Island drawers' });
 
     // Open shelf compartment on the other side
+    const displayH=height*0.5;
     zones.push({
       type: 'top-shelves', x: drawerW, y: 0, width: shelfW, height,
       shelves: [
-        { height: Math.round(height * 0.5), depth: depth - 4, spacing: height-Math.round(height * 0.5)-SHELF_THICK, count: 1, purpose: 'display' },
+        { height: displayH, depth: depth - 4, spacing: height-displayH-SHELF_THICK, count: 1, purpose: 'display' },
       ],
       contentLabel: 'Open display',
     });
 
+    const finalZones=this.planning.hardware||this.planning.tolerances?this.partitionRunnerBanks(zones,depth).map(zone=>({...zone,drawers:zone.drawers?.flatMap(d=>{const fit=this.fitHardwareDrawer(d,zone.width,depth);return fit?[fit]:[];})})):zones;
     return {
       wallId: 'island-unit',
       label: 'ISLAND UNIT',
       elevationRef: 'EL-D',
       width,
       height,
-      unitDepth: this.depthFor('island-unit'),
-      zones,
+      unitDepth: Math.max(0,this.depthFor('island-unit')-2*siteInset(this.planning)),
+      zones:finalZones,
     };
   }
 
@@ -391,10 +542,14 @@ export class ClosetLayoutEngine {
 
   private buildZonesForRole(role: WallRole, W: number): ClosetZone[] {
     const hanging = hangingDemand(this.wardrobe,this.planning);
-    const roleHasDemand = role === 'hanging-only' ? hanging.long + hanging.short > 0
-      : role === 'shoes-only' ? this.countShoes() > 0
-      : role === 'drawers-only' ? this.hasAnyDrawers()
-      : role === 'drawers-and-shoes' ? this.hasAnyDrawers() || this.countShoes() > 0 : true;
+    const clearHeight=this.H-TOE_KICK;
+    const hangingFits=(hanging.long>0&&elementFits('long-hang',clearHeight,this.D)&&this.measuredHangingFits('long-hang',clearHeight))||(hanging.short>0&&elementFits('short-hang',clearHeight,this.D)&&this.measuredHangingFits('short-hang',clearHeight));
+    const shoesFit=elementFits('shoe-shelves',clearHeight,this.D)&&Object.entries(this.shoes).some(([key,count])=>count>0&&shoeLengths(this.planning)[key as keyof ShoeCollection]<=this.D);
+    const drawersFit=this.hasAnyDrawers()&&elementFits('drawers',clearHeight,this.D);
+    const roleHasDemand = role === 'hanging-only' ? hangingFits
+      : role === 'shoes-only' ? shoesFit
+      : role === 'drawers-only' ? drawersFit
+      : role === 'drawers-and-shoes' ? drawersFit || shoesFit : true;
     if (!roleHasDemand) role = 'all';
     switch (role) {
       case 'all':              return this.buildAll(W);
@@ -428,12 +583,14 @@ export class ClosetLayoutEngine {
     if (longItems  > 0)               colTypes.push('long-hang');
     if (shortItems > 0 || hasDrawers) colTypes.push('short-hang');
     if (totalShoes > 0)               colTypes.push('shoe-shelves');
-    if (colTypes.length === 0) return W >= COLUMN_MIN_WIDTH['top-shelves'] ? [{
+    const accessoryColumn=():ClosetZone[]=>W >= COLUMN_MIN_WIDTH['top-shelves'] ? [{
       type: 'top-shelves', x: 0, y: TOE_KICK, width: W, height: this.H - TOE_KICK,
-      shelves: accessoryShelves(W, this.H - TOE_KICK, this.D, 0, false, this.planning.accessoryShelfOpening),
-      contentLabel: 'Spare adjustable storage',
+      shelves: accessoryShelves(W, this.H - TOE_KICK, this.D, this.wardrobe.bags, this.wardrobe.belts>0, this.planning.accessoryShelfOpening,this.planning.bagDimensions),
+      contentLabel: this.wardrobe.bags||this.wardrobe.belts?'Bags and accessories':'Spare adjustable storage',
     }] : [];
+    if(colTypes.length===0)return accessoryColumn();
     colTypes=this.fitColumnTypes(colTypes,W,hasDrawers);
+    if(!colTypes.length&&(this.wardrobe.bags>0||this.wardrobe.belts>0))return accessoryColumn();
 
     const drawerH    = hasDrawers ? this.calcDrawerStackHeight() : 0;
     // Count the rods that really fit around this drawer position, rather than
@@ -558,7 +715,7 @@ export class ClosetLayoutEngine {
     if(!this.zoneFits('long-hang',height))return;
     const requested=this.planning.garmentLengths?.long;
     const rodAFF = Math.min(yBottom + height - SHELF_THICK - ROD_INSET, requested?yBottom+requested+2:ROD_LONG+4);
-    if(requested&&rodAFF-yBottom<requested)this.inputWarnings.push('Long garments exceed the available hanging clearance.');
+    if(requested&&rodAFF-yBottom<requested){this.inputWarnings.push('Long garments exceed the available hanging clearance; hanging omitted and demand remains unallocated.');return;}
     out.push({
       type: 'long-hang', x, y: yBottom, width: w, height,
       rods: [{ height: rodAFF, depth: this.D - 2, length: w - 4, purpose: 'long hang' }],
@@ -574,7 +731,7 @@ export class ClosetLayoutEngine {
     const upperRod = Math.min(zoneTopAFF - SHELF_THICK - ROD_INSET, Math.max(ROD_DBL_HI, yBottom + (short ? short + 2 : 30)));
     const lowerRod   = short?yBottom+short+2:Math.max(yBottom + 6, ROD_DBL_LO);
     const hasLower   = (upperRod - lowerRod) >= (short?short+2:32) && lowerRod > yBottom + 4;
-    if(short&&upperRod-yBottom<short)this.inputWarnings.push('Short garments exceed the available hanging clearance.');
+    if(short&&upperRod-yBottom<short){this.inputWarnings.push('Short garments exceed the available hanging clearance; hanging omitted and demand remains unallocated.');return;}
 
     const rods: RodConfig[] = [
       { height: upperRod, depth: this.D - 2, length: w - 4, purpose: 'upper rod' },
@@ -615,7 +772,11 @@ export class ClosetLayoutEngine {
         break;
       }
       case 'middle': {
-        const lowerH    = Math.min(freeHeight,Math.max(Math.round(freeHeight * 0.38),20));
+        // Split free height proportionally to hanging demand rather than a fixed 0.38 ratio.
+        const demand=hangingDemand(this.wardrobe,this.planning);
+        const totalHang=demand.long+demand.short;
+        const lowerRatio=totalHang>0?Math.min(0.55,Math.max(0.25,demand.short/totalHang*0.45)):0.38;
+        const lowerH    = Math.min(freeHeight,Math.max(freeHeight*lowerRatio,20));
         const upperY    = TOE_KICK + lowerH + drawerH;
         const upperH    = this.H - upperY;
         this.addShortHangZone(out, x, w, TOE_KICK, lowerH);
@@ -637,6 +798,7 @@ export class ClosetLayoutEngine {
       n > 0 ? `${n} ${n === 1 ? s : (p ?? s + 's')}` : null;
 
     for (const zone of zones) {
+      if(zone.storageItemId)continue;
       switch (zone.type) {
         case 'long-hang': {
           // AUDIT FIX (ISSUE 04): Long-hang is ONLY for long dresses, coats, etc. — NEVER suits
@@ -732,7 +894,7 @@ export class ClosetLayoutEngine {
     // T3-01: Shelf span warning — any zone wider than 32" without centre support
     for (const wall of walls) {
       for (const zone of wall.zones) {
-        if (zone.width > (this.planning.supportSpan??32) && !zone.supports?.length && (zone.type === 'shoe-shelves' || zone.type === 'top-shelves')) {
+        if (zone.width-4 > (this.planning.supportSpan??32) && !zone.supports?.length && (zone.type === 'shoe-shelves' || zone.type === 'top-shelves')) {
           warnings.push({
             id:          `shelf-span-${wall.wallId}-${zone.x}-${zone.y}`,
             message:     `Wide shelf span: ${Math.round(zone.width)}"`,
@@ -784,7 +946,7 @@ export class ClosetLayoutEngine {
 
   /** Shoe shelf heights are stored RELATIVE to zone.y (renderer adds zone.y). */
   private buildShoeShelves(totalH: number, colW: number): ShelfConfig[] {
-    return shoeShelves(this.shoes,totalH,colW,this.planning.shoeHeights,{pairWidths:this.planning.shoePairWidths,lengths:this.planning.shoeLengths,usableDepth:this.D});
+    return shoeShelves(this.shoes,totalH,colW,this.planning.shoeHeights,{pairWidths:this.planning.shoePairWidths,lengths:this.planning.shoeLengths,usableDepth:this.D,supportSpan:this.planning.supportSpan});
   }
 
   // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -793,7 +955,7 @@ export class ClosetLayoutEngine {
 
   /** Choose shoe width by testing actual row capacity and vertical clearances. */
   private calcShoeColumnWidth(availableWidth=this.W): number {
-    return shoeColumnWidth(this.shoes,this.H-TOE_KICK,availableWidth,this.planning.shoeHeights,COL_SHOE_W,{pairWidths:this.planning.shoePairWidths,lengths:this.planning.shoeLengths,usableDepth:this.D});
+    return shoeColumnWidth(this.shoes,this.H-TOE_KICK,availableWidth,this.planning.shoeHeights,COL_SHOE_W,{pairWidths:this.planning.shoePairWidths,lengths:this.planning.shoeLengths,usableDepth:this.D,supportSpan:this.planning.supportSpan});
   }
 
   private fitColumnTypes(types:('long-hang'|'short-hang'|'shoe-shelves')[],width:number,drawers:boolean){
@@ -801,10 +963,11 @@ export class ClosetLayoutEngine {
     // Drop elements the cabinet physically cannot take before competing for width,
     // so a shallow or short unit never gets a rod it has no room for.
     const clear=this.H-TOE_KICK;
-    const possible=types.filter(type=>(type!=='shoe-shelves'||this.buildShoeShelves(clear,width).length>0)&&(elementFits(type,clear,this.D)
+    const possible=types.filter(type=>(type!=='shoe-shelves'||this.buildShoeShelves(clear,width).length>0)&&((elementFits(type,clear,this.D)&&this.measuredHangingFits(type,clear))
       || (type==='short-hang' && drawers && elementFits('drawers',clear,this.D))));
     const unfit=types.filter(type=>!possible.includes(type));
     for(const type of unfit){
+      if(!this.measuredHangingFits(type,clear)){this.inputWarnings.push(`${type==='long-hang'?'Long':'Short'} garments exceed the available hanging clearance; hanging omitted and demand remains unallocated.`);continue;}
       if(type==='shoe-shelves'&&elementFits(type,clear,this.D)){
         this.inputWarnings.push(`Shoe storage omitted: measured pairs do not fit this span's width, usable depth, or vertical clearance.`);continue;
       }
@@ -839,6 +1002,11 @@ export class ClosetLayoutEngine {
   }
 
   /** Guard the actual builders too: priority walls and saved recipes bypass automatic selection. */
+  private measuredHangingFits(type:string,height:number):boolean {
+    const length=type==='long-hang'?this.planning.garmentLengths?.long:type==='short-hang'?this.planning.garmentLengths?.short:undefined;
+    return length===undefined||height>=length+SHELF_THICK+ROD_INSET;
+  }
+
   private zoneFits(type:keyof typeof ELEMENT_FIT,height:number):boolean {
     if(elementFits(type,height,this.D))return true;
     const need=ELEMENT_FIT[type];
@@ -862,11 +1030,23 @@ export class ClosetLayoutEngine {
     const snapLong=longCount>0?(shortCount>0?hangingWidths(hangAvail,demand.long,demand.short,shortRods,minColumn)[0]:hangAvail):0;
     const snapShort=shortCount>0?hangAvail-snapLong:0;
 
-    return types.map(t => {
+    const raw=types.map(t => {
       if (t === 'shoe-shelves') return shoeTotal / shoeCount;
       if (t === 'long-hang')    return snapLong;
       return snapShort;
     });
+    // Ensure the widths sum to exactly W; distribute any float drift.
+    const sum=raw.reduce((a,b)=>a+b,0),drift=W-sum;
+    if(Math.abs(drift)<1e-9)return raw;
+    const out=raw.map((w,i)=>({w,i}));
+    out.sort((a,b)=>b.w-a.w);
+    let remaining=drift;
+    for(const {i} of out){
+      if(Math.abs(remaining)<1e-9)break;
+      const delta=Math.min(Math.abs(remaining),0.25)*Math.sign(remaining);
+      raw[i]+=delta;remaining-=delta;
+    }
+    return raw;
   }
 
   // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

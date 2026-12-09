@@ -4,6 +4,7 @@ import type { ClosetConfiguration, SavedDesign } from '@/types/closet';
 import { validInteriors, interiorIssue } from './drawers';
 import { validPlanning, canonicalPlanning, planningIssues } from './planning';
 import { validColumns, columnsIssue } from './layoutColumns';
+import {freeformIssue,canonicalCupboard} from './freeform';
 import { isUserRole, USER_ROLES } from './userRoles';
 import { validSurveyConfirmation, surveyRecordIssue } from './surveyReview';
 import { drawingRecordIssue, canonicalDrawingRecord } from './drawingRecord';
@@ -31,11 +32,11 @@ export function canonicalConfig(c: ClosetConfiguration): ClosetConfiguration {
     if(c.surveyConfirmation.record)next.surveyConfirmation.record=pickFields(c.surveyConfirmation.record,['author','date']);
   }
   next.dimensions = pickFields(c.dimensions, ['width','height','depth','cabinetHeight']);
-  next.userInfo = pickFields(c.userInfo, ['userType','stylePreference','woodFinish','drawerPreference','priorityItems','hardwareFinish','accentColor']);
+  next.userInfo = pickFields(c.userInfo, ['region','userType','stylePreference','woodFinish','drawerPreference','priorityItems','hardwareFinish','accentColor']);
   next.wardrobe = pickFields(c.wardrobe, Object.keys(DEFAULT_CONFIG.wardrobe));
   next.shoes = pickFields(c.shoes, Object.keys(DEFAULT_CONFIG.shoes));
   if(c.roomDimensions) next.roomDimensions = pickFields(c.roomDimensions,['roomWidth','roomDepth']);
-  if(c.zoneOverrides) next.zoneOverrides = pickFields(c.zoneOverrides,['drawerPosition','columns']);
+  if(c.zoneOverrides){next.zoneOverrides = pickFields(c.zoneOverrides,['drawerPosition','columns']);if(c.zoneOverrides.freeform)next.zoneOverrides.freeform=Object.fromEntries(Object.entries(c.zoneOverrides.freeform).map(([wall,design])=>[wall,canonicalCupboard(design!)]));}
   if(c.amenities) next.amenities = pickFields(c.amenities,['island','seating','vanity','mirrorWall','displayShelves','safe','shoeWall','lighting']);
   if(c.planning)next.planning=canonicalPlanning(c.planning);
   if(c.inventoryPlanning)next.inventoryPlanning=canonicalInventoryPlanning(c.inventoryPlanning);
@@ -63,11 +64,11 @@ export function validConfig(value: unknown): value is ClosetConfiguration {
     Object.keys(DEFAULT_CONFIG.dimensions).every(k => finite(c.dimensions[k as keyof typeof c.dimensions])) &&
     (c.roomDimensions === undefined || (record(c.roomDimensions) && finite(c.roomDimensions.roomWidth) && finite(c.roomDimensions.roomDepth))) &&
     counts(c.wardrobe, DEFAULT_CONFIG.wardrobe) && counts(c.shoes, DEFAULT_CONFIG.shoes) &&
-    record(c.userInfo) && isUserRole(c.userInfo.userType) &&
+    record(c.userInfo) && (c.userInfo.region===undefined||(typeof c.userInfo.region==='string'&&c.userInfo.region.length<=80)) && isUserRole(c.userInfo.userType) &&
     STYLES.includes(c.userInfo.stylePreference) && FINISHES.includes(c.userInfo.woodFinish) &&
     ['many-small', 'few-large', 'mixed'].includes(c.userInfo.drawerPreference) &&
     Array.isArray(c.userInfo.priorityItems) && c.userInfo.priorityItems.every(p => ['hanging', 'shoes', 'folded', 'accessories'].includes(p)) &&
-    (c.zoneOverrides === undefined || (record(c.zoneOverrides) && (c.zoneOverrides.drawerPosition === undefined || ['bottom', 'middle', 'top'].includes(c.zoneOverrides.drawerPosition)) && validColumns(c.zoneOverrides.columns))) &&
+    (c.zoneOverrides === undefined || (record(c.zoneOverrides) && (c.zoneOverrides.drawerPosition === undefined || ['bottom', 'middle', 'top'].includes(c.zoneOverrides.drawerPosition)) && validColumns(c.zoneOverrides.columns)&&freeformIssue(c.zoneOverrides.freeform)===null)) &&
     (c.userInfo.accentColor === undefined || (typeof c.userInfo.accentColor === 'string' && (c.userInfo.accentColor === 'transparent' || /^#[0-9a-f]{6}$/i.test(c.userInfo.accentColor)))) &&
     (c.userInfo.hardwareFinish === undefined || ['chrome', 'brass', 'black', 'gold'].includes(c.userInfo.hardwareFinish)) &&
     (c.amenities === undefined || (record(c.amenities) && Object.values(c.amenities).every(v => typeof v === 'boolean'))) && validInteriors(c.drawerInteriors);
@@ -128,12 +129,14 @@ export function invalidConfigurationField(value:unknown):string{
     for(const field of Object.keys(defaults)){const v=c[block][field];if(field==='jewelry'?typeof v!=='boolean':!finite(v)||!Number.isInteger(v))return `${block}.${field}`;}
   }
   if(!record(c.userInfo))return 'userInfo';
+  if(c.userInfo.region!==undefined&&(typeof c.userInfo.region!=='string'||c.userInfo.region.length>80))return 'userInfo.region';
   for(const [field,values]of [['userType',USER_ROLES],['stylePreference',STYLES],['woodFinish',FINISHES],['drawerPreference',['many-small','few-large','mixed']]] as const)if(!(values as readonly string[]).includes(c.userInfo[field]))return `userInfo.${field}`;
   if(!Array.isArray(c.userInfo.priorityItems))return 'userInfo.priorityItems';
   const priority=c.userInfo.priorityItems.findIndex((v:unknown)=>!['hanging','shoes','folded','accessories'].includes(v as string));if(priority>=0)return `userInfo.priorityItems[${priority}]`;
   if(c.zoneOverrides!==undefined&&!record(c.zoneOverrides))return 'zoneOverrides';
   if(c.zoneOverrides?.drawerPosition!==undefined&&!['bottom','middle','top'].includes(c.zoneOverrides.drawerPosition))return 'zoneOverrides.drawerPosition';
   {const issue=columnsIssue(c.zoneOverrides?.columns);if(issue)return issue;}
+  {const issue=freeformIssue(c.zoneOverrides?.freeform);if(issue)return issue;}
   if(c.userInfo.accentColor!==undefined&&(typeof c.userInfo.accentColor!=='string'||(c.userInfo.accentColor!=='transparent'&&!/^#[0-9a-f]{6}$/i.test(c.userInfo.accentColor))))return 'userInfo.accentColor';
   if(c.userInfo.hardwareFinish!==undefined&&!['chrome','brass','black','gold'].includes(c.userInfo.hardwareFinish))return 'userInfo.hardwareFinish';
   if(c.amenities!==undefined&&!record(c.amenities))return 'amenities';

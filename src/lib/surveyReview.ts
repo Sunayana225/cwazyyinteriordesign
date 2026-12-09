@@ -17,12 +17,16 @@ const ordered=(rows:unknown[])=>rows.map(row=>JSON.stringify(row)).sort();
 export function surveyGeometry(config:Partial<ClosetConfiguration>):string {
   const p=config.planning??{},d=config.dimensions;
   return JSON.stringify({
+    ...(p.wallSegments?{segments:ordered(p.wallSegments.map(s=>[s.wallId,s.start.x,s.start.y,s.end.x,s.end.y]))}:{}),
+    ...(p.roomOutline?{outline:p.roomOutline.map(({x,y})=>[x,y])}:{}),
+    ...(p.doors?.length?{doors:ordered(p.doors.map(door=>[door.wall,door.offset,door.width,door.hinge,door.swing]))}:{}),
     version:1,shape:config.closetType??'reach-in',dimensions:d?[d.width,d.height,d.depth,d.cabinetHeight??null]:null,
     room:config.roomDimensions?[config.roomDimensions.roomWidth,config.roomDimensions.roomDepth]:null,
     walls:Object.entries(p.walls??{}).filter(([,w])=>w?.depth!==undefined||w?.ceilingHeight!==undefined||!!w?.baseboard||!!w?.floorOffset).sort(([a],[b])=>a.localeCompare(b)).map(([id,w])=>[id,w?.depth??null,w?.ceilingHeight??null,w?.baseboard??0,w?.floorOffset??0]),
     windows:ordered((p.windows??[]).map(w=>[w.wall,w.offset,w.width,w.sill,w.height])),
     obstacles:ordered((p.obstacles??[]).map(o=>[o.x,o.y,o.width,o.depth])),
     door:p.door?[p.door.wall,p.door.offset,p.door.width,p.door.hinge,p.door.swing]:null,
+    ...(Object.values(p.walls??{}).some(wall=>wall?.ceilingProfile?.length)?{profiles:Object.entries(p.walls??{}).filter(([,wall])=>wall?.ceilingProfile?.length).sort(([a],[b])=>a.localeCompare(b)).map(([id,wall])=>[id,wall!.ceilingProfile!.map(point=>[point.offset,point.height])])}:{}),
   });
 }
 export function validSurveyConfirmation(value:unknown):value is SurveyConfirmation|undefined {

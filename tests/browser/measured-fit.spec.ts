@@ -48,8 +48,8 @@ test('bag measurements resize openings, preserve spare shelves and survive reloa
   await page.locator('#studio-fit-tools > summary').click();
   await expect(page.locator('#studio-fit-tools').getByRole('row',{name:/Bags bags/})).toContainText('Covered');
   await expect(page.locator('#studio-fit-tools')).toContainText('32.13 in wide');
-  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alveo-draft')!).config.planning?.bagDimensions)).toEqual({width:28.125,height:30.125});
-  await page.reload();await page.locator('#studio-room-tools > summary').click();await expect(width).toHaveValue('28.125');await expect(height).toHaveValue('30.125');
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alveo-draft')!).config.planning?.bagDimensions)).toEqual({width:28.125,height:30.125,depth:9});
+  await page.reload();await page.locator('#studio-room-tools > summary').click();await expect(width).toHaveValue('28.125');await expect(height).toHaveValue('30.125');await expect(page.getByLabel('Bag depth including clearance',{exact:true})).toHaveValue('9');
   await height.fill('120');await height.press('Tab');await page.locator('#studio-fit-tools > summary').click();
   await expect(page.locator('#studio-fit-tools').getByRole('row',{name:/Bags bags/})).toContainText('Needs 1.00 more');
   await page.getByRole('button',{name:'Export',exact:true}).click();await page.getByRole('menuitem',{name:'Print options and preview'}).click();

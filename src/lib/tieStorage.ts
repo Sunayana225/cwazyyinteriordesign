@@ -8,9 +8,10 @@ export function measuredTies(p?:PlanningOptions):TieDimensions|null {
 }
 /** Whole folded ties in a single layer. A tray uses one uniform orientation;
  * no volume-only estimate, stacking, or sharing of a mixed accessory drawer. */
-export function tieTrayCapacity(drawer:Pick<DrawerConfig,'width'|'depth'|'height'>,p?:PlanningOptions):number {
+export function tieTrayCapacity(drawer:Pick<DrawerConfig,'width'|'depth'|'height'|'fitError'>,p?:PlanningOptions):number {
   const item=measuredTies(p);if(!item||![drawer.width,drawer.depth,drawer.height].every(n=>Number.isFinite(n)&&n>0))return 0;
-  const width=Math.max(0,drawer.width-.5),depth=Math.max(0,drawer.depth-.5),height=Math.max(0,drawer.height-1);
+  const edge=Math.max(.25,p?.fabrication?.drawerSideThickness??.25);
+  const error=drawer.fitError??(p?.tolerances?.cutError??0)+2*(p?.tolerances?.materialError??0),width=Math.max(0,drawer.width-2*edge-error),depth=Math.max(0,drawer.depth-2*edge-error),height=Math.max(0,drawer.height-1-error);
   if(item.height>height+.000001)return 0;
   return Math.max(Math.floor((width+.000001)/item.width)*Math.floor((depth+.000001)/item.depth),Math.floor((width+.000001)/item.depth)*Math.floor((depth+.000001)/item.width));
 }

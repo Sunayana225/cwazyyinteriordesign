@@ -33,6 +33,11 @@ it('recovers valid records without accepting invalid records or repeated identit
   const good=design(),bad={...design(),id:'b',config:{...DEFAULT_CONFIG,dimensions:{...DEFAULT_CONFIG.dimensions,width:'bad'}}};
   const analysis=analyzeBackup(JSON.stringify({version:1,designs:[good,bad,good]}));expect(analysis.valid).toHaveLength(1);expect(analysis.invalid.map(v=>v.index)).toEqual([1,2]);expect(analysis.invalid[0].error).toContain('dimensions.width');
 });
+it('reports amenity and canvas arrangement changes against a reference design',()=>{
+  const before={...structuredClone(DEFAULT_CONFIG),amenities:{island:false},zoneOverrides:{drawerPosition:'bottom' as const}};
+  const after={...structuredClone(DEFAULT_CONFIG),amenities:{island:true},zoneOverrides:{drawerPosition:'top' as const}};
+  const rows=configurationChanges(before,after);expect(rows.some(r=>r[0]==='amenities.island')).toBe(true);expect(rows.some(r=>r[0]==='zoneOverrides.drawerPosition')).toBe(true);
+});
 it('estimates only application storage and ignores unrelated keys',()=>{
   const map=new Map([['alveo-draft','abc'],['unrelated','secret']]);expect(localStorageUsage({length:2,key:i=>Array.from(map.keys())[i],getItem:k=>map.get(k)??null})).toEqual({keys:1,bytes:28});
 });

@@ -21,6 +21,7 @@ test('survey confirmation persists, goes stale after measurements change, and ca
   await expect(review.getByRole('status')).toContainText('Confirmed for this geometry');
   await expect.poll(async()=>(await draft(page))?.surveyConfirmation?.version).toBe(1);
   await page.reload();await expect(review.getByRole('status')).toContainText('Confirmed for this geometry');
+  await page.locator('#studio-room-tools > summary').click();
   const ceiling=page.getByLabel('BACK WALL measured ceiling height',{exact:true});await reveal(ceiling);
   await ceiling.fill('72');await ceiling.press('Tab');
   await expect(review.getByRole('status')).toContainText('Room changed since confirmation');

@@ -1,0 +1,3 @@
+import type {HardwareOptions} from '@/lib/hardwareSettings';
+// Synthetic test data only; not a supplier product listing.
+export const fixtureHardware=():HardwareOptions=>({version:1,supplier:'Test fixture',revision:'r1',source:'https://example.com/fixture',validUntil:'2099-12-31',currency:'INR',selection:'auto',grossDrawerKg:20,runners:[{sku:'R18',name:'Fixture runner pair',nominalLength:18,drawerLength:17.5,lengthTolerance:.05,cabinetDepth:18.125,deductionMin:1.5,deductionMax:1.75,sideMin:.25,sideMax:.75,openingMin:8,openingMax:48,minimumHeight:2,extension:18,grossRatedKg:30,price:50,stock:100,requires:[{sku:'LOCK',quantity:2}]}],components:[{sku:'LOCK',name:'Fixture locking device',price:4,stock:200}]});

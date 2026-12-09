@@ -13,8 +13,10 @@ it('uses whole measured pair widths and chooses the narrowest feasible column',(
   expect(shoeShelves(shoes,20,24)[0].count).toBe(4);
   expect(shoeShelves(shoes,20,24,undefined,{pairWidths:{sneakers:8}})[0].count).toBe(2);
   expect(shoeShelves(shoes,20,24,undefined,{pairWidths:{sneakers:20.125}})).toEqual([]);
-  expect(shoeColumnWidth(shoes,20,100,undefined,24,{pairWidths:{sneakers:8}})).toBe(68);
-  expect(shoeColumnWidth(shoes,20,100)).toBe(44);
+  expect(shoeColumnWidth(shoes,20,100,undefined,24,{pairWidths:{sneakers:8}})).toBe(78);
+  expect(shoeColumnWidth(shoes,20,100)).toBe(45);
+  expect(shoeShelves(shoes,20,78,undefined,{pairWidths:{sneakers:8}})[0].count).toBeGreaterThanOrEqual(8);
+  expect(shoeShelves(shoes,20,77.875,undefined,{pairWidths:{sneakers:8}})[0].count).toBeLessThan(8);
   expect(incrementalDemand('shoes.sneakers',{shoePairWidths:{sneakers:8.125}})).toContain('8.125 in shelf width');
 });
 

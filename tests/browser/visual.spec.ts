@@ -21,6 +21,11 @@ for (const [name, width, height, type] of [
     }).map(t=>t.textContent);
   });
   expect(clipped).toEqual([]);
+  const callouts=await page.locator('[data-aff-callout]').evaluateAll(groups=>groups.map(group=>{
+    const boxes=Array.from(group.querySelectorAll('text')).map(text=>text.getBoundingClientRect());
+    return {top:Math.min(...boxes.map(b=>b.top)),bottom:Math.max(...boxes.map(b=>b.bottom))};
+  }).sort((a,b)=>a.top-b.top));
+  for(let i=1;i<callouts.length;i++)expect(callouts[i].top).toBeGreaterThanOrEqual(callouts[i-1].bottom);
   await expect(page.locator('main')).toHaveScreenshot(name + '.png', { animations: 'disabled' });
   if(type==='island') {
     await page.setContent(renderFloorPlan(layout,{...c.roomDimensions!,unitDepth:24}));

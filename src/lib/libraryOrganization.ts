@@ -2,9 +2,19 @@ import type { ClosetConfiguration, SavedDesign } from '@/types/closet';
 import { ClosetLayoutEngine } from '@/engine/ClosetLayoutEngine';
 import { canonicalConfig } from './storage';
 import { drawerTargets, resolveOrganizers } from './drawers';
+type DesignMetrics={shortfalls:number;total:number;customized:number;retained:number};
+// Content keys also cover in-place edits and restored copies. Keep this cache
+// local and bounded; names, pin order and revision history do not affect fit.
+const metricsCache=new Map<string,DesignMetrics>();
 export function designMetrics(design:SavedDesign){
+  const key=JSON.stringify(design.config),cached=metricsCache.get(key);
+  if(cached){metricsCache.delete(key);metricsCache.set(key,cached);return {...cached};}
   const layout=new ClosetLayoutEngine(design.config as ClosetConfiguration).calculateLayout(),targets=drawerTargets(layout),plans=resolveOrganizers(design.config.drawerInteriors??{},targets);
-  return {shortfalls:layout.capacity?.filter(c=>c.required>c.available).length??0,total:targets.length,customized:targets.filter(t=>plans[t.id]).length,retained:Object.keys(plans).filter(id=>!targets.some(t=>t.id===id)).length};
+  const targetIds=new Set(targets.map(t=>t.id));
+  const metrics={shortfalls:layout.capacity?.filter(c=>c.required>c.available).length??0,total:targets.length,customized:targets.filter(t=>plans[t.id]).length,retained:Object.keys(plans).filter(id=>!targetIds.has(id)).length};
+  metricsCache.set(key,metrics);
+  if(metricsCache.size>64)metricsCache.delete(metricsCache.keys().next().value!);
+  return {...metrics};
 }
 export function libraryFilter(designs:SavedDesign[],filters:{folder:string;from:string;to:string;shortfalls:boolean;unfiled?:boolean;organizers?:string}){
   return designs.filter(d=>{

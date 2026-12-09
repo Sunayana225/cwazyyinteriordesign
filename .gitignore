@@ -3,7 +3,12 @@ node_modules/
 test-results/
 test-results-visual/
 test-results-production/
+test-results-webkit*/
+test-results-luxury*/
+test-results*/
 playwright-report/
+_shots/
+tmp/pdfs/
 *.tsbuildinfo
 next-env.d.ts
 .env*
@@ -13,3 +18,8 @@ next-env.d.ts
 .agents/
 *.log
 docs/github-publication-comparison.json
+docs/evaluation/*.png
+docs/evaluation/*.json
+!docs/evaluation/baseline-v1.json
+
+.next-spatial-validation/

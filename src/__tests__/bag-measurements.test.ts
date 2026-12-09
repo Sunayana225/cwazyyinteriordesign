@@ -5,7 +5,7 @@ import {remainingInventory} from '@/lib/inventoryBudget';
 import {incrementalDemand} from '@/lib/inventoryPlanning';
 import {ClosetLayoutEngine} from '@/engine/ClosetLayoutEngine';
 import {buildPrintDocument} from '@/engine/PDFExporter';
-import {invalidConfigurationField,readBackup,serializeDesigns} from '@/lib/storage';
+import {invalidConfigurationField,readBackup,serializeDesigns,validConfig} from '@/lib/storage';
 import type {ClosetZone} from '@/types/closet';
 
 it('allocates whole bags using the measured width including handles and clearance',()=>{
@@ -50,5 +50,20 @@ it('widens automatic accessory columns for measured bags and preserves measured 
   expect(restored.planning?.bagDimensions).toEqual({width:28,height:30});
   for(const value of [0,-1,Infinity,NaN,'3',601])expect(invalidConfigurationField({...config,planning:{bagDimensions:{height:value}}})).toContain('planning.bagDimensions.height');
   expect(invalidConfigurationField({...config,planning:{bagDimensions:{width:1201}}})).toContain('planning.bagDimensions.width');
-  expect(invalidConfigurationField({...config,planning:{bagDimensions:{depth:12}}})).toContain('planning.bagDimensions.depth');
+  expect(validConfig({...config,planning:{bagDimensions:{depth:12}}})).toBe(true);
+  expect(invalidConfigurationField({...config,planning:{bagDimensions:{depth:121}}})).toContain('planning.bagDimensions.depth');
+});
+
+it('uses measured bag depth in generation, reporting, allocation and backups',()=>{
+  const planning={bagDimensions:{width:10,height:14,depth:22}};
+  const shelves=accessoryShelves(24,93,24,3,false,14,planning.bagDimensions);
+  expect(shelves.filter(s=>s.purpose==='bags').every(s=>s.depth===22)).toBe(true);
+  expect(shelves.some(s=>s.purpose==='bags')).toBe(true);
+  expect(accessoryShelves(24,93,18,3,false,14,planning.bagDimensions).some(s=>s.purpose==='bags')).toBe(false);
+  const inventory={wardrobe:{...EMPTY_WARDROBE,bags:3},shoes:{boots:0,heels:0,sneakers:0,flats:0}};
+  const zone:ClosetZone={type:'top-shelves',x:0,y:3,width:24,height:93,shelves:accessoryShelves(24,93,24,3,false)};
+  expect(capacityReport({...inventory,planning},[{zones:[zone]}]).find(r=>r.label==='Bags')?.available).toBe(0);
+  expect(remainingInventory(inventory,[zone],planning).wardrobe.bags).toBe(3);
+  const config={...structuredClone(DEFAULT_CONFIG),...inventory,planning};
+  expect(readBackup(serializeDesigns([{id:'deep',name:'Deep bags',savedAt:'2026-10-24',config}]))[0].config.planning?.bagDimensions?.depth).toBe(22);
 });

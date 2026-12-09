@@ -22,7 +22,7 @@ export default function ConfigurePage() {
   const updateConfig=useCallback((updates:Partial<ClosetConfiguration>)=>setConfig(prev=>({...prev,...updates})),[setConfig]);
 
   return (
-    <main id="main-content" className="design-studio min-h-screen pt-16">
+    <main id="main-content" className="design-studio site-offset min-h-screen">
       <div className="studio-topbar">
         <div className="studio-shell flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3"><Link href="/" aria-label="Back to home" className="studio-back"><ArrowLeft className="w-4 h-4"/></Link><span className="studio-eyebrow">ALVÉO / DESIGN STUDIO</span></div>

@@ -1,0 +1,41 @@
+import {it,expect} from 'vitest';
+import {DEFAULT_CONFIG} from '@/lib/design';
+import {DEFAULT_FABRICATION,fabricationReport,nestParts} from '@/lib/fabrication';
+import {ClosetLayoutEngine} from '@/engine/ClosetLayoutEngine';
+import {hardwareIssue,toleranceIssue,DEFAULT_TOLERANCES,type HardwareOptions} from '@/lib/hardwareSettings';
+import {hardwareReport} from '@/lib/hardwareReport';
+import {toleranceReport} from '@/lib/toleranceReport';
+import {runnerGeometry} from '@/lib/runnerGeometry';
+import {storageFootprints} from '@/lib/planning';
+import {canonicalConfig,validConfig} from '@/lib/storage';
+import {constraintReport} from '@/lib/constraintReport';
+import {drawerSweeps} from '@/lib/accessPlanning';
+// Synthetic product rules, deliberately not advertised as a real supplier SKU.
+import {fixtureHardware} from '@/evaluation/hardwareFixtures';
+function config(){return {...structuredClone(DEFAULT_CONFIG),planning:{fabrication:{...DEFAULT_FABRICATION},hardware:fixtureHardware()}};}
+it('validates product assemblies, references, dates and bounded uncertainties',()=>{expect(hardwareIssue(fixtureHardware())).toBeNull();expect(toleranceIssue(DEFAULT_TOLERANCES)).toBeNull();const h=fixtureHardware();h.runners[0].requires=[{sku:'missing',quantity:2}];expect(hardwareIssue(h)).not.toBeNull();for(const x of [NaN,-1,Infinity,7])expect(toleranceIssue({...DEFAULT_TOLERANCES,siteError:x})).not.toBeNull();});
+it('builds actual runner-sized boxes, travel and assembly quotes and independently checks them',()=>{const c=config(),layout=new ClosetLayoutEngine(c).calculateLayout(),report=hardwareReport(layout),drawers=layout.walls.flatMap(w=>w.zones.flatMap(z=>z.drawers??[]));expect(drawers.length).toBeGreaterThan(0);expect(drawers.every(d=>d.depth===17.5&&d.extension===18&&d.runnerSKU==='R18')).toBe(true);expect(report.issues).toEqual([]);expect(constraintReport(layout).errors).toEqual([]);expect(report.lines.find(l=>l.sku==='LOCK')?.quantity).toBe(drawers.length*2);expect(fabricationReport(layout).lines.some(l=>l.sku==='R18')).toBe(true);expect(fabricationReport(layout).lines.some(l=>l.label==='Drawer slide pairs')).toBe(false);expect(drawerSweeps(layout)[0].depth).toBe(36);drawers[0].width++;expect(hardwareReport(layout).issues.some(i=>i.kind==='geometry')).toBe(true);});
+it('reserves shared stock once per candidate and repeated generation does not spend it twice',()=>{const c=config();c.planning.hardware.runners[0].stock=1;c.planning.hardware.components[0].stock=2;const engine=new ClosetLayoutEngine(c),layout=engine.calculateLayout();expect(layout.walls.flatMap(w=>w.zones.flatMap(z=>z.drawers??[]))).toHaveLength(1);expect(engine.calculateLayout()).toEqual(layout);expect(hardwareReport(layout).issues.some(i=>i.kind==='stock')).toBe(false);});
+it('rejects binding under worst-case independent cut and thickness errors',()=>{const p={hardware:fixtureHardware(),fabrication:{...DEFAULT_FABRICATION,drawerSideThickness:.5},tolerances:{...DEFAULT_TOLERANCES,cutError:.1,materialError:.01}};expect(runnerGeometry(30,24,6,p)).toBeNull();expect(runnerGeometry(30,24,6,{...p,tolerances:{...DEFAULT_TOLERANCES,cutError:.01,materialError:.005}})).not.toBeNull();});
+it('applies margins to actual cabinetry and measures clearances against the final room',()=>{const c={...structuredClone(DEFAULT_CONFIG),closetType:'walkin-u' as const,roomDimensions:{roomWidth:200,roomDepth:200},planning:{tolerances:{...DEFAULT_TOLERANCES,siteError:.125,installationGap:.25}}};const layout=new ClosetLayoutEngine(c).calculateLayout(),report=toleranceReport(layout);expect(report.issues).toEqual([]);expect(report.minimumBoundaryGap).toBeGreaterThanOrEqual(.375-1e-6);expect(layout.walls[0].unitDepth).toBe(c.dimensions.depth-.75);expect(constraintReport(layout).errors).toEqual([]);expect(validConfig(c)).toBe(true);expect(canonicalConfig(c).planning?.tolerances).toEqual(c.planning.tolerances);});
+it('reports unknown gross loads, expired evidence, currencies and measured-item uncertainty honestly',()=>{const c=config();c.planning.hardware.grossDrawerKg=null;c.planning.hardware.validUntil='2000-01-01';c.planning.hardware.currency='USD';const l=new ClosetLayoutEngine(c).calculateLayout();expect(hardwareReport(l).notices.some(n=>n.includes('unverified'))).toBe(true);expect(hardwareReport(l).issues.some(i=>i.id==='catalog-expired')).toBe(true);expect(fabricationReport(l).missingPrices.some(p=>p.includes('currency'))).toBe(true);});
+it('treats a footprint/obstacle edge crossing as zero clearance rather than the nearest endpoint distance',()=>{
+ const c={...structuredClone(DEFAULT_CONFIG),planning:{tolerances:{...DEFAULT_TOLERANCES,siteError:.25}}};
+ const layout=new ClosetLayoutEngine(c).calculateLayout(),box=storageFootprints(layout)[0];
+ layout.planning={...layout.planning,obstacles:[{id:'o',label:'Straddling obstacle',x:box.x+box.width-3,y:box.y+2,width:5,depth:2}]};
+ expect(toleranceReport(layout).issues.some(i=>i.includes('Straddling obstacle'))).toBe(true);
+});
+it('reserves cutting variation when nesting without changing nominal finished dimensions',()=>{const p={id:'a',wallId:'back' as const,label:'part',material:'carcass' as const,length:96,width:48,thickness:.75,quantity:1,edgeBand:0,cutError:.125};expect(nestParts([p],{...DEFAULT_FABRICATION,margin:0,kerf:0}).unplaced).toHaveLength(1);expect(p.length).toBe(96);});
+it('keeps window and sloped-roof clearances under the entered uncertainties',()=>{const c={...structuredClone(DEFAULT_CONFIG),planning:{windowStrategy:'fit-around' as const,tolerances:{...DEFAULT_TOLERANCES,siteError:.125,installationGap:.125},windows:[{id:'w',wall:'back' as const,offset:30,width:24,sill:30,height:30}],walls:{back:{ceilingProfile:[{offset:0,height:72},{offset:96,height:96}]}}}};const l=new ClosetLayoutEngine(c).calculateLayout();expect(toleranceReport(l).issues).toEqual([]);expect(constraintReport(l).errors).toEqual([]);});
+it('does not emit a negative island envelope when large allowances exhaust its space',()=>{const c={...structuredClone(DEFAULT_CONFIG),closetType:'island' as const,roomDimensions:{roomWidth:200,roomDepth:200},planning:{tolerances:{...DEFAULT_TOLERANCES,siteError:6,cutError:6,installationGap:6,movement:6}}};const l=new ClosetLayoutEngine(c).calculateLayout();expect(l.walls.some(w=>w.wallId==='island-unit')).toBe(false);expect(l.walls.flatMap(w=>w.zones).every(z=>z.width>0&&z.height>0)).toBe(true);});
+it('partitions an automatic wide drawer bank into product-compatible cabinet bays',()=>{const c={...config(),closetType:'walkin-u' as const,roomDimensions:{roomWidth:200,roomDepth:200}},l=new ClosetLayoutEngine(c).calculateLayout(),banks=l.walls.find(w=>w.wallId==='left')!.zones.filter(z=>z.drawers?.length);expect(banks.length).toBeGreaterThan(1);expect(banks.every(b=>b.width-1.5<=48)).toBe(true);expect(hardwareReport(l).issues).toEqual([]);expect(constraintReport(l).errors).toEqual([]);});
+it('keeps every drawer when a wide automatic bank only fits after splitting for product compatibility',()=>{
+ const base=fixtureHardware();
+ const hardware={...base,runners:[{...base.runners[0],sku:'A',minimumHeight:9},{...base.runners[0],sku:'B',minimumHeight:3,openingMax:24}]};
+ const c={...structuredClone(DEFAULT_CONFIG),closetType:'island' as const,roomDimensions:{roomWidth:200,roomDepth:200},wardrobe:{...DEFAULT_CONFIG.wardrobe,jewelry:true},planning:{hardware}};
+ const banks=new ClosetLayoutEngine(c).calculateLayout().walls.find(w=>w.wallId==='left')!.zones.filter(z=>z.drawers?.length);
+ expect(banks.length).toBeGreaterThan(1);
+ expect(banks.every(b=>b.drawers!.some(d=>d.purpose==='jewelry'))).toBe(true);
+});
+it('preserves an explicit manual drawer recipe instead of splitting it silently',()=>{const c={...config(),zoneOverrides:{columns:{back:[{id:'locked',type:'drawers' as const,width:96}]}}},l=new ClosetLayoutEngine(c).calculateLayout();expect(l.walls[0].zones.some(z=>z.type==='drawers'&&z.width>48&&!z.drawers?.length)).toBe(true);expect(hardwareReport(l).status).toBe('incompatible');});
+it('rejects nonpositive material-thickness intervals and zero declared gross box loads',()=>{const c={...config(),planning:{...config().planning,tolerances:{...DEFAULT_TOLERANCES,materialError:.25}}};expect(validConfig(c)).toBe(false);const h=fixtureHardware();h.grossDrawerKg=0;expect(hardwareIssue(h)).not.toBeNull();});
